@@ -2,7 +2,7 @@
 use super::{App, Item, PaletteMode, Target};
 use crate::lsp::position::{Encoding, Position};
 use crate::project::{MAX_HITS, Reply, Request, Results};
-use crate::workspace::identity;
+use crate::workspace::{identity, slashed};
 use ropey::Rope;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -112,7 +112,7 @@ impl App {
                 palette.items = files
                     .into_iter()
                     .map(|f| {
-                        let label = f.display().to_string();
+                        let label = slashed(&f);
                         Item::new(label, String::new(), Target::File(root.join(f)))
                     })
                     .collect();
@@ -124,7 +124,7 @@ impl App {
             Results::Text { hits, end } => {
                 for hit in hits {
                     let shown = hit.path.strip_prefix(&root).unwrap_or(&hit.path);
-                    let label = format!("{}:{}", shown.display(), hit.line + 1);
+                    let label = format!("{}:{}", slashed(shown), hit.line + 1);
                     let position = Position { line: hit.line, character: hit.byte };
                     let target =
                         Target::Place { path: hit.path, position, encoding: Encoding::Utf8 };

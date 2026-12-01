@@ -1,5 +1,6 @@
 //! The files of a folder, as Git would see them, and their fuzzy ranking.
 use crate::workspace::palette::{fold, score};
+use crate::workspace::slashed;
 use ignore::{Walk, WalkBuilder};
 use std::path::{Path, PathBuf};
 
@@ -39,7 +40,8 @@ pub fn list_files(root: &Path, cancelled: &dyn Fn() -> bool) -> Vec<PathBuf> {
 
 /// Indices of the best matches: those found in the file name come first.
 pub fn rank_files(query: &str, files: &[PathBuf]) -> Vec<usize> {
-    let query = fold(query);
+    // Either separator may be typed.
+    let query = fold(&slashed(Path::new(query)));
     if query.is_empty() {
         return (0..files.len().min(MAX_SHOWN)).collect();
     }
@@ -47,7 +49,7 @@ pub fn rank_files(query: &str, files: &[PathBuf]) -> Vec<usize> {
         .iter()
         .enumerate()
         .filter_map(|(i, path)| {
-            let full = path.to_string_lossy();
+            let full = slashed(path);
             let name = path.file_name().map(|n| n.to_string_lossy()).unwrap_or_default();
             let points = score(&query, &fold(&name))
                 .map(|s| s + 1_000_000)

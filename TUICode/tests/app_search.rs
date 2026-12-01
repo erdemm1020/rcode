@@ -20,7 +20,7 @@ fn start(name: &str) -> Setup {
     fs::write(dir.join("src/main.rs"), "fn main() {\n    helper();\n}\n").unwrap();
     fs::write(dir.join("src/helper.rs"), "pub fn helper() {}\n").unwrap();
     fs::write(dir.join("notes.md"), "Helper notes\n").unwrap();
-    let dir = dir.canonicalize().unwrap();
+    let dir = rcode::workspace::identity(&dir);
     let mut app = App::new(Config::default(), Clipboard::internal());
     let (sender, messages) = channel();
     app.attach(sender);

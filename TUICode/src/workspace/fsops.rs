@@ -50,16 +50,19 @@ pub fn create_dir(base: &Path, input: &str) -> io::Result<PathBuf> {
 /// True when both names designate one entry, as on case-insensitive systems.
 fn only_case_differs(a: &Path, b: &Path) -> bool {
     let lower = |p: &Path| p.to_string_lossy().to_lowercase();
-    if lower(a) != lower(b) {
-        return false;
-    }
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::MetadataExt;
-        let id = |p: &Path| p.symlink_metadata().ok().map(|m| (m.dev(), m.ino()));
-        id(a) == id(b)
-    }
-    #[cfg(not(unix))]
+    lower(a) == lower(b) && same_entry(a, b)
+}
+
+#[cfg(unix)]
+fn same_entry(a: &Path, b: &Path) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    let id = |p: &Path| p.symlink_metadata().ok().map(|m| (m.dev(), m.ino()));
+    id(a) == id(b)
+}
+
+/// Without file numbers, the names alone decide.
+#[cfg(not(unix))]
+fn same_entry(_: &Path, _: &Path) -> bool {
     true
 }
 

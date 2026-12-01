@@ -31,7 +31,7 @@ fn folder() -> PathBuf {
     let dir = std::env::temp_dir().join(format!("rcode-lsp-{}-{n}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
-    dir.canonicalize().unwrap()
+    rcode::workspace::identity(&dir)
 }
 
 fn start_with(content: &str, mut options: Options, config: Config) -> Setup {

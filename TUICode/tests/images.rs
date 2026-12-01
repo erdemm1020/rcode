@@ -19,7 +19,7 @@ fn tmp(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("rcode-img-{}-{name}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
-    dir.canonicalize().unwrap()
+    rcode::workspace::identity(&dir)
 }
 
 /// A plain picture, in the format of the extension.

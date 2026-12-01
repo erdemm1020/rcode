@@ -8,7 +8,7 @@ fn tmp(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("rcode-find-{}-{name}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
-    dir.canonicalize().unwrap()
+    rcode::workspace::identity(&dir)
 }
 
 fn write(dir: &Path, file: &str, content: &[u8]) {
@@ -88,4 +88,12 @@ fn results_are_limited() {
     let (hits, cut) = search(&dir, "x", false, HashMap::new());
     assert!(cut);
     assert_eq!(hits.len(), MAX_HITS);
+}
+
+#[cfg(windows)]
+#[test]
+fn both_separators_find_a_file() {
+    let files = [PathBuf::from(r"src\main.rs"), PathBuf::from("notes.md")];
+    assert_eq!(rank_files("src/main", &files), [0]);
+    assert_eq!(rank_files(r"src\main", &files), [0]);
 }

@@ -6,7 +6,7 @@ fn tmp(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("rcode-tree-{}-{name}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
-    dir.canonicalize().unwrap()
+    rcode::workspace::identity(&dir)
 }
 
 fn sample(name: &str) -> PathBuf {
@@ -71,6 +71,24 @@ fn new_entries_go_into_the_selected_folder() {
     assert_eq!(e.target_dir(), dir.join("src"));
     e.reveal(&dir.join("A.txt"));
     assert_eq!(e.target_dir(), dir);
+}
+
+#[test]
+fn the_long_form_windows_gives_to_paths_is_shortened() {
+    let short = |p: &str| rcode::workspace::without_verbatim(PathBuf::from(p));
+    assert_eq!(short(r"\\?\C:\dir\a.rs"), PathBuf::from(r"C:\dir\a.rs"));
+    assert_eq!(short(r"\\?\UNC\server\share\a"), PathBuf::from(r"\\server\share\a"));
+    // These have no shorter spelling.
+    for kept in [r"\\?\Volume{1}\a", r"C:\dir", "/home/a"] {
+        assert_eq!(short(kept), PathBuf::from(kept));
+    }
+}
+
+#[cfg(windows)]
+#[test]
+fn an_identity_has_no_long_form_prefix() {
+    let dir = tmp("identity");
+    assert!(!dir.to_string_lossy().starts_with(r"\\?\"), "{dir:?}");
 }
 
 #[test]

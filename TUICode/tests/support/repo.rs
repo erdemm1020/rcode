@@ -1,7 +1,7 @@
 //! A throwaway Git repository, isolated from the user's configuration.
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::{fs, path};
 
 pub fn git(dir: &Path, args: &[&str]) {
     let done = Command::new("git")
@@ -27,7 +27,7 @@ pub fn folder(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("rcode-git-{}-{name}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
-    path::Path::canonicalize(&dir).unwrap()
+    rcode::workspace::identity(&dir)
 }
 
 /// One commit with `a.txt` and `src/b.txt`, ignoring `*.log`.

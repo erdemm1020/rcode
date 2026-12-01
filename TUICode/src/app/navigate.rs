@@ -2,7 +2,7 @@
 use super::{App, Item, Target};
 use crate::lsp::Location;
 use crate::lsp::position::{Encoding, Position, from_position, to_position};
-use crate::workspace::identity;
+use crate::workspace::{identity, slashed};
 use ropey::Rope;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -45,13 +45,11 @@ impl App {
         let opened = self.tree.as_ref().map(|t| t.root().to_path_buf());
         let current = std::env::current_dir().ok();
         let beside = self.doc().path().and_then(Path::parent).map(Path::to_path_buf);
-        [opened, current, beside]
+        let shown = [opened, current, beside]
             .into_iter()
             .flatten()
-            .find_map(|base| path.strip_prefix(identity(&base)).ok())
-            .unwrap_or(path)
-            .display()
-            .to_string()
+            .find_map(|base| path.strip_prefix(identity(&base)).ok());
+        slashed(shown.unwrap_or(path))
     }
 
     pub(super) fn list_places(&mut self, mut places: Vec<Location>, encoding: Encoding) {

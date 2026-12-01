@@ -4,8 +4,10 @@ pub mod explorer;
 pub mod fsops;
 mod layout;
 pub mod palette;
+mod paths;
 
 pub use layout::{Axis, Border};
+pub use paths::{identity, slashed, without_verbatim};
 
 use crate::text::Document;
 use layout::Node;
@@ -37,13 +39,6 @@ impl Pane {
     fn position(&self, doc: DocId) -> Option<usize> {
         self.views.iter().position(|v| v.doc == doc)
     }
-}
-
-/// A comparable form of a path, whether or not it exists.
-pub fn identity(path: &Path) -> PathBuf {
-    path.canonicalize()
-        .or_else(|_| std::path::absolute(path))
-        .unwrap_or_else(|_| path.to_path_buf())
 }
 
 /// Invariants: every pane has a view, every document is shown somewhere.

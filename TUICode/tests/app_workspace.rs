@@ -17,7 +17,7 @@ fn tmp(name: &str) -> PathBuf {
     fs::write(dir.join("a.txt"), "alpha\n").unwrap();
     fs::write(dir.join("b.txt"), "beta\n").unwrap();
     fs::write(dir.join("src/main.rs"), "fn main() {}\n").unwrap();
-    dir.canonicalize().unwrap()
+    rcode::workspace::identity(&dir)
 }
 
 fn app_on(paths: &[&Path]) -> App {
