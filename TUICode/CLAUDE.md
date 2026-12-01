@@ -80,6 +80,7 @@ src/
   clipboard.rs    arboard, repli OSC 52 (SSH)
   icons.rs        icônes Nerd Font et repli texte
   fonts.rs        --install-font
+  update.rs       --update (Homebrew ; sinon indique quoi faire)
   theme.rs        chargement des thèmes
   text/           document, édition, batch, mouvements, historique, recherche, fichiers, colonnes,
                   smart (fermeture automatique, indentation)
@@ -104,7 +105,11 @@ languages/*.toml  un fichier par langage : grammaire, indentation, racines, serv
 themes/*.toml     one-dark, one-light, terminal
 tests/            tests d'intégration, un fichier par domaine
 config.example.toml  doit rester égal aux valeurs par défaut (testé)
+scripts/          release.sh (publier), package.sh, formula.py, third_party.py, version.sh
 ```
+
+Hors de ce dossier : `../README.md` (public, à tenir à jour avec les raccourcis et les
+fonctions), `../LICENSE` (MIT, copie ici) et `../.github/`.
 
 ## Choix techniques
 
@@ -205,6 +210,23 @@ cargo install --path .        # installe `rcode` dans ~/.cargo/bin
 `../.github/workflows/rcode.yml` (racine du dépôt) : lint, tests et build `release` sous Linux
 et Windows à chaque envoi touchant `TUICode/`. Rust stable le plus récent : un nouveau lint
 peut faire échouer sans changement du code. Fins de ligne LF imposées (`.gitattributes`).
+
+## Publication
+
+Dépôt public `erdemm1020/rcode`, formule dans `erdemm1020/homebrew-tap`
+(`brew install erdemm1020/tap/rcode`). homebrew-core exige une notoriété que le projet n'a pas.
+
+```sh
+scripts/release.sh 0.2.0      # version, tests, tag, construction sur GitHub, formule
+```
+
+- Attendre que l'intégration continue soit verte avant de publier.
+- Le tag lance `../.github/workflows/release.yml` : 5 cibles, `SHA256SUMS`, version publiée.
+  Relancer le script après un échec reprend où il s'est arrêté.
+- Programmes non signés. Linux : glibc 2.35 au moins.
+- Toute nouvelle dépendance est ajoutée seule à `THIRD-PARTY-LICENSES.txt` (script) ; refuser
+  une licence qui ne permet pas la distribution sous MIT (ex. GPL seule).
+- La formule est produite par `scripts/formula.py` : la modifier là, pas dans le tap.
 
 ## Avancement
 

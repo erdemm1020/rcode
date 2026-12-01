@@ -24,6 +24,15 @@ fn main() -> ExitCode {
         println!("rcode {}", env!("CARGO_PKG_VERSION"));
         return ExitCode::SUCCESS;
     }
+    if cli.update {
+        return match rcode::update::run() {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("rcode : {e}");
+                ExitCode::FAILURE
+            }
+        };
+    }
     if cli.install_font {
         return match rcode::fonts::install() {
             Ok(report) => {

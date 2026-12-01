@@ -16,5 +16,6 @@ pub mod terminal;
 pub mod text;
 pub mod theme;
 pub mod ui;
+pub mod update;
 pub mod vim;
 pub mod workspace;

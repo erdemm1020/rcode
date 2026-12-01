@@ -50,3 +50,9 @@ fn flags_and_double_dash() {
 fn install_font_flag() {
     assert!(run(&["--install-font"], &[]).unwrap().install_font);
 }
+
+#[test]
+fn update_is_an_option() {
+    assert!(run(&["--update"], &[]).unwrap().update);
+    assert!(!run(&["--", "--update"], &[]).unwrap().update);
+}

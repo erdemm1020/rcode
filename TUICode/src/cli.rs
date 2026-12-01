@@ -6,6 +6,7 @@ pub const HELP: &str = "\
 rcode [options] [dossier] [fichier[:ligne[:colonne]]]...
 
   --install-font   installe JetBrainsMono Nerd Font
+  --update         met rcode à jour (installation Homebrew)
   -h, --help       affiche cette aide
   -V, --version    affiche la version
   --               les arguments suivants sont des fichiers";
@@ -23,6 +24,7 @@ pub struct Cli {
     pub help: bool,
     pub version: bool,
     pub install_font: bool,
+    pub update: bool,
 }
 
 pub fn parse(
@@ -37,6 +39,7 @@ pub fn parse(
             Some("-h" | "--help") if options => cli.help = true,
             Some("-V" | "--version") if options => cli.version = true,
             Some("--install-font") if options => cli.install_font = true,
+            Some("--update") if options => cli.update = true,
             Some(s) if options && s.len() > 1 && s.starts_with('-') => {
                 return Err(format!("option inconnue : {s}"));
             }
