@@ -31,7 +31,6 @@ def main(version, sums):
     print(f'''class Rcode < Formula
   desc "Small and fast terminal code editor"
   homepage "https://github.com/erdemm1020/rcode"
-  version "{version}"
   license "MIT"
 
 {system("on_macos", "aarch64-apple-darwin", "x86_64-apple-darwin")}
