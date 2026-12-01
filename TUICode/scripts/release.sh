@@ -12,6 +12,21 @@ die() {
     exit 1
 }
 
+# Waits for the verdict of a build. A lost connection is not a failed build.
+verdict() {
+    local answer
+    for _ in $(seq 160); do
+        answer=$(gh run view "$1" --repo "$repo" --json status,conclusion \
+            --jq 'select(.status == "completed") | .conclusion' 2>/dev/null) || answer=
+        if [[ -n $answer ]]; then
+            echo "$answer"
+            return
+        fi
+        sleep 15
+    done
+    echo "sans réponse"
+}
+
 version=${1:?usage: scripts/release.sh X.Y.Z}
 [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "version attendue sous la forme X.Y.Z"
 tag=v$version
@@ -35,17 +50,18 @@ if ! gh release view "$tag" --repo "$repo" >/dev/null 2>&1; then
     run=
     for _ in $(seq 30); do
         run=$(gh run list --repo "$repo" --workflow release.yml --branch "$tag" \
-            --json databaseId --jq '.[0].databaseId // empty')
+            --json databaseId --jq '.[0].databaseId // empty') || run=
         [[ -n $run ]] && break
         sleep 5
     done
     [[ -n $run ]] || die "aucune construction trouvée pour $tag"
-    gh run watch "$run" --repo "$repo" --exit-status >/dev/null ||
-        die "la construction a échoué : gh run view $run --repo $repo --log-failed"
+    result=$(verdict "$run")
+    [[ $result == success ]] ||
+        die "construction : $result (gh run view $run --repo $repo --log-failed)"
 fi
 
+# Left to the system, which empties its temporary folder by itself.
 work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
 gh release download "$tag" --repo "$repo" --pattern SHA256SUMS --dir "$work"
 gh repo clone "$tap" "$work/tap" -- -q
 mkdir -p "$work/tap/Formula"
