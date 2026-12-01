@@ -4,7 +4,8 @@
 
 ## État
 
-Les 8 phases sont terminées. Reste surtout : vérifier Windows (voir Limites).
+Les 8 phases sont terminées. Lint, tests et build passent sous Linux et Windows (GitHub).
+Reste surtout : essayer à la main sous Linux et Windows (voir Limites).
 
 ## Architecture
 
@@ -34,6 +35,8 @@ saisie / LSP / PTY / Git / recherche  (threads)
 - Les tests utilisent un faux serveur en mémoire (`tests/support/fake_lsp.rs`) et un vrai
   `/bin/sh` pour le terminal (Unix). Lancer sous `caffeinate -i` : la veille fausse les délais.
 - Un renommage n'écrit jamais sur le disque.
+- Chemins : comparer avec `workspace::identity` (jamais `canonicalize` seul, qui ajoute `\\?\`
+  sous Windows), y compris dans les tests ; afficher les listes avec `slashed`.
 - Recherche : seule la dernière demande compte (numéro partagé) ; le texte non enregistré
   remplace celui du disque.
 - Git : `--no-optional-locks` et `core.fsmonitor=false`. Les lignes sont comparées à `HEAD`
@@ -87,7 +90,7 @@ src/
                   vim, settings
   ui/             editor, tabs, explorer, palette, completion, terminal, bars (état, saisie)
   workspace/      modèle sans état d'interface : documents, panneaux, onglets (mod, close),
-                  layout (arbre des divisions), explorer, fsops, palette (commandes)
+                  layout (arbre des divisions), paths, explorer, fsops, palette (commandes)
   syntax/         grammar, language (registre), parse, highlight, state, worker
   lsp/            connection, transport, client (un serveur), manager (documents),
                   requests, receive, protocol, position, uri
@@ -166,7 +169,8 @@ Toute autre dépendance doit être justifiée. Dépendance ajoutée à la phase 
 - Pas de retour à la ligne automatique, pas de regex.
 - Linux : compilation, lint et tests passés dans un conteneur Debian (aarch64) ; jamais essayé
   à la main dans un vrai terminal Linux.
-- Windows : jamais compilé ni essayé. Sous Windows un collage envoyé comme frappes serait déformé
+- Windows : testé sur GitHub seulement, jamais essayé à la main ; les tests du terminal
+  intégré sont réservés à Unix. Un collage envoyé comme frappes serait déformé
   par l'indentation et la fermeture automatiques (`auto_indent`, `auto_close`).
 - Certains raccourcis (Ctrl+Maj+lettre) exigent le protocole clavier Kitty : prévoir un repli (ex. F1 = palette). Cmd (macOS) n'est pas transmis par la plupart des terminaux.
 
