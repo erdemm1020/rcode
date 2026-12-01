@@ -56,7 +56,7 @@ impl Setup {
 
     fn name(&self) -> String {
         let path = self.app.doc().path().unwrap();
-        path.strip_prefix(&self.dir).unwrap().to_string_lossy().into()
+        rcode::workspace::slashed(path.strip_prefix(&self.dir).unwrap())
     }
 }
 
