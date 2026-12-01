@@ -4,7 +4,7 @@
 
 ## État
 
-Les 8 phases sont terminées. Reste surtout : vérifier Linux et Windows (voir Limites).
+Les 8 phases sont terminées. Reste surtout : vérifier Windows (voir Limites).
 
 ## Architecture
 
@@ -164,7 +164,9 @@ Toute autre dépendance doit être justifiée. Dépendance ajoutée à la phase 
 - Recherche et « tout remplacer » synchrones (10 Mo : ~60 ms et ~150 ms).
 - Une ligne unique de 10 Mo : ~90 ms par déplacement en fin de ligne.
 - Pas de retour à la ligne automatique, pas de regex.
-- Non vérifié : Linux, Windows. Sous Windows un collage envoyé comme frappes serait déformé
+- Linux : compilation, lint et tests passés dans un conteneur Debian (aarch64) ; jamais essayé
+  à la main dans un vrai terminal Linux.
+- Windows : jamais compilé ni essayé. Sous Windows un collage envoyé comme frappes serait déformé
   par l'indentation et la fermeture automatiques (`auto_indent`, `auto_close`).
 - Certains raccourcis (Ctrl+Maj+lettre) exigent le protocole clavier Kitty : prévoir un repli (ex. F1 = palette). Cmd (macOS) n'est pas transmis par la plupart des terminaux.
 
@@ -193,6 +195,12 @@ cargo clippy -q --all-targets -- -D warnings
 cargo run -q -- fichier.rs
 cargo install --path .        # installe `rcode` dans ~/.cargo/bin
 ```
+
+## Intégration continue
+
+`../.github/workflows/rcode.yml` (racine du dépôt) : lint, tests et build `release` sous Linux
+et Windows à chaque envoi touchant `TUICode/`. Rust stable le plus récent : un nouveau lint
+peut faire échouer sans changement du code. Fins de ligne LF imposées (`.gitattributes`).
 
 ## Avancement
 

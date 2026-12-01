@@ -1,0 +1,68 @@
+# Builds and tests rcode on the systems it cannot be tried on locally.
+name: rcode
+
+on:
+  push:
+    paths: ["TUICode/**", ".github/workflows/rcode.yml"]
+  pull_request:
+    paths: ["TUICode/**", ".github/workflows/rcode.yml"]
+  workflow_dispatch:
+
+# The code is only read.
+permissions:
+  contents: read
+
+# A newer push replaces the run under way.
+concurrency:
+  group: rcode-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+        working-directory: TUICode
+    env:
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Rust
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy,rustfmt
+          rustup default stable
+          rustc --version
+
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            TUICode/target
+          key: ${{ runner.os }}-${{ hashFiles('TUICode/Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-
+
+      - name: Format
+        if: runner.os == 'Linux'
+        run: cargo fmt --check
+
+      - name: Lints
+        run: cargo clippy --locked --all-targets -- -D warnings
+
+      # Run even after a lint: each system should report everything it can.
+      - name: Tests
+        if: success() || failure()
+        run: cargo test --locked --no-fail-fast
+
+      - name: Release build
+        run: cargo build --locked --release
