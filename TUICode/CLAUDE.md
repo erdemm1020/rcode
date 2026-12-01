@@ -1,0 +1,179 @@
+# rcode
+
+Éditeur de code TUI léger et rapide. Linux, macOS, Windows.
+
+## État
+
+Phases 1 à 6 terminées, en attente de la demande de phase 7.
+
+## Architecture
+
+Un seul crate (`rcode`, lib + bin). Le thread principal possède tout l'état :
+
+```
+saisie / LSP / PTY / Git / recherche  (threads)
+        └── mpsc<Event> ──> App ── keymap ──> Action ──> dispatch ──> rendu ratatui
+```
+
+- Pas de tokio : `std::thread` + `std::sync::mpsc`. Aucun travail bloquant sur le thread principal.
+  Messages : `app::Message`. Threads : lecture du terminal,
+  analyse syntaxique, recherche, Git, trois par serveur de langage et trois par terminal
+  (écriture, lecture, attente). La boucle appelle `App::tick` chaque seconde.
+  Sans `App::attach` rien n'est analysé ; sans `App::set_connector` aucun serveur ne démarre.
+- Toute commande est une `Action`. Clavier, souris et palette passent par le même dispatch.
+- Keymap : `(contexte, mode, touches) -> Action`, chargée du TOML. Vim = un mode de plus.
+- `text/` ne dépend ni de ratatui ni de crossterm.
+- Un document peut être affiché par plusieurs vues : `Document::focus_view` donne à chacune
+  son curseur ; toute modification passe par `Document::mutate`, qui décale les autres.
+- Syntaxe : `Document` journalise ses changements (`take_edits`), l'arbre est corrigé aussitôt,
+  le worker reparse un clone du rope ; un résultat en retard est recalé puis rafraîchi.
+- Langages et thèmes de l'utilisateur : `languages/<nom>.toml` et `themes/<nom>.toml` dans le
+  dossier de configuration, fusionnés clé par clé avec ceux fournis.
+- LSP : positions dans l'unité négociée (UTF-8, sinon UTF-16) ; changements incrémentaux tirés
+  du journal du document ; une réponse n'est appliquée que si le texte visé n'a pas changé.
+- Les tests utilisent un faux serveur en mémoire (`tests/support/fake_lsp.rs`) et un vrai
+  `/bin/sh` pour le terminal (Unix). Lancer sous `caffeinate -i` : la veille fausse les délais.
+- Un renommage n'écrit jamais sur le disque.
+- Recherche : seule la dernière demande compte (numéro partagé) ; le texte non enregistré
+  remplace celui du disque.
+- Git : `--no-optional-locks` et `core.fsmonitor=false`. Les lignes sont comparées à `HEAD`
+  avec le texte de l'éditeur ; le diff ouvert est un document en lecture seule.
+- Un fichier changé sur le disque est rechargé s'il n'a pas de modification (annulable),
+  sinon signalé une fois.
+- Redimensionnement : les divisions gardent des poids, les glissements passent par
+  `Workspace::resize_border`.
+- Aucune couleur en dur dans `ui` (sauf les icônes) : tout vient de `Theme`.
+- `ui` calcule la géométrie, la rend à `App::set_screen` (défilement, souris), puis dessine.
+- Focus : palette > saisie > complétion > éditeur, explorateur ou terminal (`Focus`). Chacun a
+  son contexte de raccourcis.
+- Terminal : aucun raccourci de l'éditeur sauf la table `terminal_keys`, le reste devient
+  `Action::TerminalKey`. La sortie attend dans un tampon borné (le programme patiente) avec un
+  seul message en file ; la boucle redessine au moins toutes les 16 ms.
+- Rendu des seules lignes visibles. LSP, Tree-sitter, Git, PTY initialisés à la demande.
+- Les workers reçoivent un clone du rope (O(1)) et renvoient un résultat versionné ; périmé = ignoré.
+
+## Structure
+
+```
+src/
+  main.rs, lib.rs
+  cli.rs          arguments (parsés à la main)
+  action.rs       enum Action + noms utilisés dans le TOML
+  keymap.rs       raccourcis par défaut et utilisateur
+  config.rs       TOML
+  clipboard.rs    arboard, repli OSC 52 (SSH)
+  icons.rs        icônes Nerd Font et repli texte
+  fonts.rs        --install-font
+  theme.rs        chargement des thèmes
+  text/           document, édition, mouvements, historique, recherche, fichiers, colonnes
+  app/            état (mod), dispatch, editor, files, filetree, find, prompt, palette,
+                  view (géométrie, défilement), mouse, tui, syntax (synchronisation, messages),
+                  code (requêtes, réponses, diagnostics), completion, navigate, rename, terminal,
+                  search, git, resize, watch (fichiers changés sur le disque)
+  ui/             editor, tabs, explorer, palette, completion, terminal, bars (état, saisie)
+  workspace/      modèle sans état d'interface : documents, panneaux, onglets (mod, close),
+                  layout (arbre des divisions), explorer, fsops, palette (commandes)
+  syntax/         grammar, language (registre), parse, highlight, state, worker
+  lsp/            connection, transport, client (un serveur), manager (documents),
+                  requests, receive, protocol, position, uri
+  terminal/       pty (threads), screen (vt100, historique, sélection), input (octets), panel
+  project/        files (parcours, classement), grep, worker
+  git/            diff (Myers), repo (commande git), worker
+  image/          décodage, affichage                    P7
+  vim/            mode Vim                               P8
+languages/*.toml  un fichier par langage : grammaire, indentation, racines, serveur
+themes/*.toml     one-dark, one-light, terminal
+tests/            tests d'intégration, un fichier par domaine
+config.example.toml  doit rester égal aux valeurs par défaut (testé)
+```
+
+## Choix techniques
+
+| Besoin | Choix |
+|---|---|
+| TUI | ratatui 0.30, crossterm 0.29 |
+| Texte | ropey 1.6 (la 2.0 est en bêta) |
+| Config | serde + toml |
+| Presse-papiers | arboard |
+| Graphèmes, largeurs | unicode-segmentation, unicode-width |
+| Syntaxe | tree-sitter direct (incrémental, requêtes sur la zone visible) |
+| Grammaires | crates liées statiquement (seul code C) |
+| LSP | client maison, serde_json seul (types utiles lus à la main) |
+| Terminal | portable-pty + vt100 |
+| Recherche | ignore ; recherche de texte et classement maison |
+| Git | commande `git` en sous-processus |
+| Images | image + ratatui-image |
+| Police | `curl` + `tar` du système |
+
+Toute autre dépendance doit être justifiée. Dépendance ajoutée à la phase qui l'utilise.
+
+## Limites assumées
+
+- Fichiers surveillés par examen chaque seconde (pas de notification du système).
+- Recherche : 1000 résultats au plus, fichiers de 16 Mo au plus, binaires et non UTF-8 ignorés,
+  pas de regex ni de remplacement dans le projet.
+- Git : lecture seule (ni indexation ni commit, passer par le terminal). Un dépôt non fiable
+  peut faire exécuter des commandes par `git` (filtres de sa configuration) :
+  `[git] enabled = false`.
+- Les tailles réglées à la souris ne sont pas conservées d'une session à l'autre.
+- Terminal : historique de 5000 lignes ; pas de recherche, pas de liens. Les demandes de copie
+  des programmes (OSC 52) sont ignorées.
+- Détection d'une commande en cours (confirmation avant fermeture) : Unix seulement.
+- Un serveur de langage peut exécuter du code du projet (ex. `build.rs` avec rust-analyzer) :
+  `[lsp] enabled = false` pour un projet non fiable. Aucun écran de confiance.
+- Serveur arrêté : pas de relance automatique (palette : « redémarrer les serveurs »).
+- LSP : pas de survol, signatures, actions de code, formatage, ni renommage de fichiers.
+- Fichier > 16 Mo : non envoyé au serveur.
+- Aperçus des références lus sur le thread principal (500 lieux, fichiers de 1 Mo au plus).
+- C/C++ : sans `compile_commands.json`, clangd peut renommer incomplètement.
+- Sans couleurs : fichier > 16 Mo, ou > 1 Mo avec des lignes de plus de 1000 octets en moyenne.
+- Mémoire des arbres : environ 35 fois la taille du fichier (10 Mo -> 360 Mo).
+- C/C++ : les macros peuvent produire de fausses erreurs de syntaxe.
+- Markdown : pas de coloration dans les blocs de code.
+- Ajouter une grammaire exige de recompiler ; serveur de langage et extensions de fichiers se règlent en TOML.
+- UTF-8 uniquement ; les fins de ligne CRLF/LF sont préservées.
+- Explorateur : lu à la demande ; relu si un dossier ouvert change (examen chaque seconde).
+- Lecture des dossiers et opérations sur fichiers synchrones.
+- Suppression définitive (pas de corbeille), toujours confirmée.
+- Onglets non réorganisables.
+- Recherche et « tout remplacer » synchrones (10 Mo : ~60 ms et ~150 ms).
+- Une ligne unique de 10 Mo : ~90 ms par déplacement en fin de ligne.
+- Pas de retour à la ligne automatique, pas de regex.
+- Non vérifié : Linux, Windows (un collage envoyé comme frappes y doublerait l'indentation).
+- Certains raccourcis (Ctrl+Maj+lettre) exigent le protocole clavier Kitty : prévoir un repli (ex. F1 = palette). Cmd (macOS) n'est pas transmis par la plupart des terminaux.
+
+## Conventions
+
+- Nouveau langage intégré : crate dans `grammar.rs`, fichier dans `languages/`, entrée dans
+  `language.rs`. Les règles de coloration placées après l'emportent.
+- Nouvel élément de thème : `theme!` dans `theme.rs` et les trois fichiers de `themes/`.
+- Nouvelle commande : `action.rs`, puis `workspace/palette.rs` si elle est proposée à l'utilisateur.
+- Textes de l'interface en français, commentaires du code en anglais.
+- Format : `cargo fmt` (voir `rustfmt.toml`).
+- Config : `~/.config/rcode/config.toml` (Unix, macOS), `%APPDATA%\rcode\` (Windows).
+- Sauvegarde atomique (fichier temporaire + renommage), permissions et liens symboliques conservés.
+- Confirmation avant de perdre des modifications ou de supprimer.
+- Pas d'`unwrap`/`expect` hors tests ; une erreur s'affiche dans la barre d'état. Le terminal est restauré même en cas de panique.
+- Modules petits (~300 lignes max). Tests ciblés, écrits avant le code (`text/`, `cli`, `keymap`, `config`, comportement d'`App`).
+- Une phase à la fois : vérifier, mettre à jour ce fichier, expliquer comment tester, s'arrêter.
+
+## Commandes
+
+```sh
+cargo check -q
+cargo test -q
+cargo clippy -q --all-targets -- -D warnings
+cargo run -q -- fichier.rs
+cargo install --path .        # installe `rcode` dans ~/.cargo/bin
+```
+
+## Avancement
+
+- [x] P1 Édition de base, `rcode` (fichiers), recherche/remplacement, souris, config TOML
+- [x] P2 Explorateur, gestion des fichiers, icônes, police, onglets, splits, palette
+- [x] P3 Tree-sitter, thèmes, config des langages
+- [x] P4 LSP
+- [x] P5 Terminal intégré
+- [x] P6 Recherche projet, Git ; rechargement automatique, redimensionnement
+- [ ] P7 Images
+- [ ] P8 Mode Vim, écran de réglages, optimisation (< 100 ms, fichier 10 Mo)

@@ -1,0 +1,267 @@
+//! Application state. Every input becomes an `Action`, executed here.
+mod code;
+mod completion;
+mod dispatch;
+mod editor;
+mod files;
+mod filetree;
+mod find;
+mod git;
+mod mouse;
+mod navigate;
+mod palette;
+mod prompt;
+mod rename;
+mod resize;
+mod search;
+mod syntax;
+mod terminal;
+pub mod tui;
+mod view;
+mod watch;
+
+pub use code::Problem;
+pub use completion::Completion;
+pub use palette::{Item, Mode as PaletteMode, Palette, Target};
+pub use prompt::{Field, Pending, Prompt, PromptKind};
+pub use syntax::Message;
+pub use view::{PaneArea, Screen, TabHit};
+
+use crate::action::Action;
+use crate::clipboard::Clipboard;
+use crate::config::Config;
+use crate::keymap::{Context, Keymap};
+use crate::lsp::Connector;
+use crate::project::Searcher;
+use crate::syntax::{Highlighter, Registry};
+use crate::terminal::Panel;
+use crate::text::{Document, Stamp};
+use crate::theme::Theme;
+use crate::workspace::explorer::Explorer;
+use crate::workspace::{DocId, View, Workspace};
+use ratatui::crossterm::event::{Event, KeyEventKind};
+use std::collections::HashMap;
+use std::sync::mpsc::Sender;
+
+#[derive(Clone, Copy, PartialEq)]
+enum Focus {
+    Editor,
+    Explorer,
+    Terminal,
+}
+
+pub struct App {
+    config: Config,
+    keymap: Keymap,
+    workspace: Workspace,
+    /// Kept while hidden, so that folders stay open.
+    tree: Option<Explorer>,
+    tree_visible: bool,
+    /// Which part receives the keys.
+    focus: Focus,
+    terminals: Panel,
+    explorer_width: u16,
+    terminal_height: u16,
+    /// Disk versions already reported to the user, per document.
+    warned: HashMap<DocId, Option<Stamp>>,
+    searcher: Searcher,
+    git: git::Git,
+    /// Where background threads report; set by `attach`.
+    messages: Option<Sender<Message>>,
+    prompt: Option<Prompt>,
+    palette: Option<Palette>,
+    status: String,
+    clipboard: Clipboard,
+    quit: bool,
+    view: view::State,
+    mouse: mouse::State,
+    /// Query and case sensitivity, reused by "find next".
+    last_search: Option<(String, bool)>,
+    languages: Registry,
+    highlighter: Highlighter,
+    theme: Theme,
+    /// Language servers and what is expected from them.
+    code: code::Code,
+    popup: Option<Completion>,
+    /// Ticket of the completion request still wanted.
+    awaited: Option<u64>,
+    /// A completion to request after synchronisation: trigger and "asked by hand".
+    wanted: Option<(Option<char>, bool)>,
+}
+
+impl App {
+    pub fn new(config: Config, clipboard: Clipboard) -> Self {
+        let (keymap, errors) = Keymap::new(&config);
+        let workspace = Workspace::new(config.editor.tab_width, config.editor.insert_spaces);
+        // A theme of the user's own is read later, with their other files.
+        let theme = Theme::load(&config.ui.theme, None).0;
+        let (explorer_width, terminal_height) = (config.explorer.width, config.terminal.height);
+        let mut app = Self {
+            explorer_width,
+            terminal_height,
+            warned: HashMap::new(),
+            searcher: Searcher::default(),
+            git: Default::default(),
+            config,
+            keymap,
+            workspace,
+            tree: None,
+            tree_visible: false,
+            focus: Focus::Editor,
+            terminals: Panel::default(),
+            messages: None,
+            prompt: None,
+            palette: None,
+            status: String::new(),
+            clipboard,
+            quit: false,
+            view: Default::default(),
+            mouse: Default::default(),
+            last_search: None,
+            languages: Registry::builtin(),
+            highlighter: Highlighter::default(),
+            theme,
+            code: Default::default(),
+            popup: None,
+            awaited: None,
+            wanted: None,
+        };
+        errors.iter().for_each(|e| app.notify(e));
+        app
+    }
+
+    /// How to start language servers; without it, none is used.
+    pub fn set_connector(&mut self, connector: Connector) {
+        self.code.manager.set_connector(connector);
+    }
+
+    /// Ends the terminals and waits for the language servers to exit.
+    pub fn shutdown(&mut self) {
+        self.terminals = Panel::default();
+        self.code.manager.shutdown();
+    }
+
+    pub fn config(&self) -> &Config {
+        &self.config
+    }
+
+    pub fn keymap(&self) -> &Keymap {
+        &self.keymap
+    }
+
+    pub fn workspace(&self) -> &Workspace {
+        &self.workspace
+    }
+
+    /// The focused document.
+    pub fn doc(&self) -> &Document {
+        self.workspace.doc()
+    }
+
+    fn doc_mut(&mut self) -> &mut Document {
+        self.workspace.doc_mut()
+    }
+
+    /// The focused tab.
+    pub fn view(&self) -> &View {
+        self.workspace.view()
+    }
+
+    /// Tabs in the focused pane.
+    pub fn tab_count(&self) -> usize {
+        self.workspace.pane().views.len()
+    }
+
+    /// The explorer, when shown.
+    pub fn explorer(&self) -> Option<&Explorer> {
+        self.tree.as_ref().filter(|_| self.tree_visible)
+    }
+
+    pub fn explorer_focused(&self) -> bool {
+        self.focus == Focus::Explorer
+    }
+
+    pub fn terminals(&self) -> &Panel {
+        &self.terminals
+    }
+
+    pub fn terminal_focused(&self) -> bool {
+        self.focus == Focus::Terminal
+    }
+
+    pub fn palette(&self) -> Option<&Palette> {
+        self.palette.as_ref()
+    }
+
+    pub fn prompt(&self) -> Option<&Prompt> {
+        self.prompt.as_ref()
+    }
+
+    pub fn status(&self) -> &str {
+        &self.status
+    }
+
+    pub fn should_quit(&self) -> bool {
+        self.quit
+    }
+
+    /// Adds a message to the status bar (cleared by the next key press).
+    pub fn notify(&mut self, message: &str) {
+        if !self.status.is_empty() {
+            self.status.push_str(" · ");
+        }
+        self.status.push_str(message);
+    }
+
+    /// Moves to a one-based line and column and scrolls there.
+    pub fn doc_goto(&mut self, line: usize, col: usize) {
+        self.doc_mut().goto(line, col);
+        self.reveal();
+    }
+
+    fn context(&self) -> Context {
+        if self.palette.is_some() {
+            Context::List
+        } else if self.prompt.is_some() {
+            Context::Prompt
+        } else if self.popup.is_some() {
+            Context::Completion
+        } else {
+            match self.focus {
+                Focus::Editor => Context::Editor,
+                Focus::Explorer => Context::Explorer,
+                Focus::Terminal => Context::Terminal,
+            }
+        }
+    }
+
+    pub fn handle(&mut self, event: Event) {
+        let action = match event {
+            Event::Key(key) if key.kind != KeyEventKind::Release => {
+                self.status.clear();
+                self.keymap.resolve(self.context(), key)
+            }
+            Event::Paste(text) => {
+                self.status.clear();
+                Some(Action::InsertText(text))
+            }
+            Event::Mouse(mouse) if self.config.editor.mouse => self.mouse_action(mouse),
+            Event::Resize(..) => {
+                self.view.follow = true;
+                None
+            }
+            _ => None,
+        };
+        if let Some(action) = action {
+            self.dispatch(action);
+        }
+        if self.view.follow {
+            self.reveal();
+        }
+        if self.view.follow_list {
+            self.reveal_lists();
+        }
+        self.sync_documents();
+        self.send_wanted();
+    }
+}

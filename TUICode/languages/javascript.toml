@@ -1,0 +1,10 @@
+name = "JavaScript"
+grammar = "javascript"
+extensions = ["js", "mjs", "cjs", "jsx"]
+tab_width = 2
+language_id = "javascript"
+roots = ["package.json", "jsconfig.json", "tsconfig.json"]
+
+[server]
+command = "typescript-language-server"
+args = ["--stdio"]

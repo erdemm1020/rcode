@@ -1,0 +1,8 @@
+name = "Rust"
+grammar = "rust"
+extensions = ["rs"]
+language_id = "rust"
+roots = ["Cargo.toml"]
+
+[server]
+command = "rust-analyzer"

@@ -1,0 +1,156 @@
+//! TOML settings.
+use serde::Deserialize;
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+#[derive(Deserialize, Clone, PartialEq, Debug, Default)]
+#[serde(default, deny_unknown_fields)]
+pub struct Config {
+    pub editor: Editor,
+    pub ui: Ui,
+    pub explorer: Explorer,
+    pub lsp: Lsp,
+    pub git: Git,
+    pub terminal: Terminal,
+    /// `"ctrl+s" = "save"`; the action `"none"` removes a binding.
+    pub keys: BTreeMap<String, String>,
+    pub prompt_keys: BTreeMap<String, String>,
+    pub explorer_keys: BTreeMap<String, String>,
+    pub terminal_keys: BTreeMap<String, String>,
+}
+
+#[derive(Deserialize, Clone, PartialEq, Debug)]
+#[serde(default, deny_unknown_fields)]
+pub struct Git {
+    /// Show the branch, the changed files and lines.
+    pub enabled: bool,
+}
+
+impl Default for Git {
+    fn default() -> Self {
+        Self { enabled: true }
+    }
+}
+
+#[derive(Deserialize, Clone, PartialEq, Debug)]
+#[serde(default, deny_unknown_fields)]
+pub struct Terminal {
+    /// Rows of the panel, tab bar included.
+    pub height: u16,
+    /// Empty: the user's own shell.
+    pub shell: String,
+}
+
+impl Default for Terminal {
+    fn default() -> Self {
+        Self { height: 12, shell: String::new() }
+    }
+}
+
+#[derive(Deserialize, Clone, PartialEq, Debug)]
+#[serde(default, deny_unknown_fields)]
+pub struct Ui {
+    /// Nerd Font icons; text symbols otherwise.
+    pub icons: bool,
+    /// A built-in theme, or a file in the `themes` folder.
+    pub theme: String,
+}
+
+impl Default for Ui {
+    fn default() -> Self {
+        Self { icons: true, theme: "one-dark".into() }
+    }
+}
+
+#[derive(Deserialize, Clone, PartialEq, Debug)]
+#[serde(default, deny_unknown_fields)]
+pub struct Explorer {
+    pub width: u16,
+    pub show_hidden: bool,
+}
+
+impl Default for Explorer {
+    fn default() -> Self {
+        Self { width: 30, show_hidden: true }
+    }
+}
+
+#[derive(Deserialize, Clone, PartialEq, Debug)]
+#[serde(default, deny_unknown_fields)]
+pub struct Lsp {
+    /// Start the language servers.
+    pub enabled: bool,
+    /// Suggest completions while typing.
+    pub auto_complete: bool,
+}
+
+impl Default for Lsp {
+    fn default() -> Self {
+        Self { enabled: true, auto_complete: true }
+    }
+}
+
+#[derive(Deserialize, Clone, PartialEq, Debug)]
+#[serde(default, deny_unknown_fields)]
+pub struct Editor {
+    pub tab_width: usize,
+    pub insert_spaces: bool,
+    pub line_numbers: bool,
+    pub mouse: bool,
+}
+
+impl Default for Editor {
+    fn default() -> Self {
+        Self { tab_width: 4, insert_spaces: true, line_numbers: true, mouse: true }
+    }
+}
+
+impl Config {
+    pub fn parse(text: &str) -> Result<Self, String> {
+        let config: Self = toml::from_str(text).map_err(|e| {
+            let line = e.span().map(|s| text[..s.start].matches('\n').count() + 1);
+            match line {
+                Some(n) => format!("ligne {n} : {}", e.message()),
+                None => e.message().to_string(),
+            }
+        })?;
+        if !(1..=16).contains(&config.editor.tab_width) {
+            return Err("tab_width doit être entre 1 et 16".into());
+        }
+        if !(10..=100).contains(&config.explorer.width) {
+            return Err("explorer.width doit être entre 10 et 100".into());
+        }
+        if !(3..=100).contains(&config.terminal.height) {
+            return Err("terminal.height doit être entre 3 et 100".into());
+        }
+        Ok(config)
+    }
+
+    /// A missing file is not an error; an invalid one yields the defaults and a message.
+    pub fn load(path: &Path) -> (Self, Option<String>) {
+        let result = match std::fs::read_to_string(path) {
+            Ok(text) => Self::parse(&text),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Default::default(),
+            Err(e) => Err(e.to_string()),
+        };
+        match result {
+            Ok(config) => (config, None),
+            Err(e) => (Self::default(), Some(format!("{} : {e}", path.display()))),
+        }
+    }
+}
+
+pub fn home_dir() -> Option<PathBuf> {
+    std::env::home_dir()
+}
+
+/// `%APPDATA%\rcode\config.toml` on Windows, else `$XDG_CONFIG_HOME` or `~/.config`.
+pub fn default_path() -> Option<PathBuf> {
+    let var = |name| std::env::var_os(name).map(PathBuf::from).filter(|p| p.is_absolute());
+    let base = if cfg!(windows) {
+        var("APPDATA")
+    } else {
+        var("XDG_CONFIG_HOME").or_else(|| home_dir().map(|h| h.join(".config")))
+    };
+    Some(base?.join("rcode").join("config.toml"))
+}

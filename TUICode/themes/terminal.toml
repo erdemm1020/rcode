@@ -1,0 +1,61 @@
+# Les seules couleurs du terminal : pour ceux sans couleurs 24 bits.
+[ui]
+text = { fg = "reset", bg = "reset" }
+current_line = { bg = "reset" }
+gutter = "darkgray"
+gutter_current = "gray"
+selection = { bg = "darkgray" }
+search_match = { fg = "black", bg = "yellow" }
+status = { fg = "black", bg = "gray" }
+label = { fg = "white", bold = true }
+hint = "darkgray"
+separator = { fg = "darkgray", bg = "reset" }
+tab_bar = { fg = "darkgray", bg = "reset" }
+tab_shown = { fg = "gray", underline = true }
+tab_focused = { fg = "black", bg = "gray", bold = true }
+panel = { fg = "gray", bg = "reset" }
+panel_root = { fg = "white", bg = "reset", bold = true }
+panel_selected = { fg = "black", bg = "darkgray" }
+panel_focused = { fg = "white", bg = "blue" }
+popup = { fg = "gray", bg = "reset" }
+popup_border = { fg = "darkgray", bg = "reset" }
+error = { fg = "red", underline = true }
+error_gutter = { fg = "red", bold = true }
+warning = { fg = "yellow", underline = true }
+warning_gutter = { fg = "yellow", bold = true }
+information = { fg = "blue", underline = true }
+git_added = "green"
+git_modified = "yellow"
+git_deleted = "red"
+
+[syntax]
+comment = { fg = "darkgray", italic = true }
+keyword = "magenta"
+string = "green"
+"string.escape" = "cyan"
+"string.special" = "cyan"
+escape = "cyan"
+number = "lightyellow"
+boolean = "lightyellow"
+constant = "lightyellow"
+function = "blue"
+"function.macro" = "cyan"
+constructor = "yellow"
+type = "yellow"
+property = "red"
+"variable.builtin" = "red"
+"variable.parameter" = { fg = "lightyellow", italic = true }
+operator = "cyan"
+punctuation = "gray"
+"punctuation.special" = "red"
+delimiter = "gray"
+attribute = "lightyellow"
+tag = "red"
+label = "red"
+module = "yellow"
+"text.title" = { fg = "red", bold = true }
+"text.literal" = "green"
+"text.emphasis" = { italic = true }
+"text.strong" = { bold = true }
+"text.uri" = { fg = "cyan", underline = true }
+"text.reference" = "blue"

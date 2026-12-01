@@ -1,0 +1,11 @@
+name = "YAML"
+grammar = "yaml"
+extensions = ["yaml", "yml"]
+filenames = [".clang-format"]
+tab_width = 2
+insert_spaces = true
+language_id = "yaml"
+
+[server]
+command = "yaml-language-server"
+args = ["--stdio"]

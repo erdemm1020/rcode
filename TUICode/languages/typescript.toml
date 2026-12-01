@@ -1,0 +1,10 @@
+name = "TypeScript"
+grammar = "typescript"
+extensions = ["ts", "mts", "cts"]
+tab_width = 2
+language_id = "typescript"
+roots = ["package.json", "tsconfig.json"]
+
+[server]
+command = "typescript-language-server"
+args = ["--stdio"]

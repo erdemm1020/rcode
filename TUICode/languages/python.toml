@@ -1,0 +1,11 @@
+name = "Python"
+grammar = "python"
+extensions = ["py", "pyi", "pyw"]
+tab_width = 4
+insert_spaces = true
+language_id = "python"
+roots = ["pyproject.toml", "setup.py", "requirements.txt"]
+
+[server]
+command = "pyright-langserver"
+args = ["--stdio"]

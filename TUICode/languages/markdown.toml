@@ -1,0 +1,9 @@
+name = "Markdown"
+grammar = "markdown"
+extensions = ["md", "markdown"]
+syntax_errors = false
+language_id = "markdown"
+
+[server]
+command = "marksman"
+args = ["server"]

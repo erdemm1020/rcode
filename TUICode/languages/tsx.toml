@@ -1,0 +1,10 @@
+name = "TSX"
+grammar = "tsx"
+extensions = ["tsx"]
+tab_width = 2
+language_id = "typescriptreact"
+roots = ["package.json", "tsconfig.json"]
+
+[server]
+command = "typescript-language-server"
+args = ["--stdio"]

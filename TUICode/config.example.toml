@@ -1,0 +1,45 @@
+# Copier vers ~/.config/rcode/config.toml (Windows : %APPDATA%\rcode\config.toml).
+# Les valeurs ci-dessous sont celles par défaut.
+
+[editor]
+tab_width = 4          # 1 à 16
+insert_spaces = true   # false : la touche Tab insère une tabulation
+line_numbers = true
+mouse = true           # false : la souris reste gérée par le terminal
+
+[ui]
+icons = true           # icônes Nerd Font (voir `rcode --install-font`)
+theme = "one-dark"     # one-dark, one-light, terminal, ou un fichier de themes/
+
+[explorer]
+width = 30             # 10 à 100
+show_hidden = true     # fichiers commençant par un point
+
+[lsp]
+enabled = true         # serveurs de langage (voir languages/*.toml)
+auto_complete = true   # false : complétion sur Ctrl+Espace seulement
+
+[git]
+enabled = true         # branche, fichiers et lignes modifiés, diff
+
+[terminal]
+height = 12            # lignes du panneau, barre d'onglets comprise
+shell = ""             # vide : votre shell habituel
+
+# Raccourcis : "touche" = "action". L'action "none" retire un raccourci.
+# Modificateurs : ctrl, alt, shift. Actions : voir src/action.rs.
+[keys]
+# "ctrl+d" = "delete"
+# "ctrl+h" = "none"
+
+# Raccourcis valables dans la barre de saisie (recherche, ouverture...).
+[prompt_keys]
+# "ctrl+g" = "find_next"
+
+# Raccourcis valables quand l'explorateur a le focus.
+[explorer_keys]
+# "n" = "new_file"
+
+# Dans le terminal, seules ces touches restent à l'éditeur ; le reste va au programme.
+[terminal_keys]
+# "f4" = "none"

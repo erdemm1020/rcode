@@ -1,0 +1,7 @@
+name = "C#"
+grammar = "csharp"
+extensions = ["cs", "csx"]
+language_id = "csharp"
+
+[server]
+command = "csharp-ls"

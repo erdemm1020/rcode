@@ -1,0 +1,61 @@
+# Thème clair.
+[ui]
+text = { fg = "#383a42", bg = "#fafafa" }
+current_line = { bg = "#f0f0f1" }
+gutter = "#a0a1a7"
+gutter_current = "#50525b"
+selection = { bg = "#d4dbf4" }
+search_match = { bg = "#f5e3a3" }
+status = { fg = "#50525b", bg = "#e5e5e6" }
+label = { fg = "#1b1d23", bold = true }
+hint = "#a0a1a7"
+separator = { fg = "#d4dbf4", bg = "#fafafa" }
+tab_bar = { fg = "#80828c", bg = "#ebebec" }
+tab_shown = { fg = "#50525b", bg = "#fafafa" }
+tab_focused = { fg = "#1b1d23", bg = "#fafafa", bold = true }
+panel = { fg = "#50525b", bg = "#ebebec" }
+panel_root = { fg = "#1b1d23", bg = "#ebebec", bold = true }
+panel_selected = { fg = "#50525b", bg = "#e5e5e6" }
+panel_focused = { fg = "#1b1d23", bg = "#c5d4f0" }
+popup = { fg = "#50525b", bg = "#ebebec" }
+popup_border = { fg = "#80828c", bg = "#ebebec" }
+error = { fg = "#d3463b", underline = true }
+error_gutter = { fg = "#d3463b", bold = true }
+warning = { fg = "#a66f00", underline = true }
+warning_gutter = { fg = "#a66f00", bold = true }
+information = { fg = "#2f6fd6", underline = true }
+git_added = "#50a14f"
+git_modified = "#986801"
+git_deleted = "#d3463b"
+
+[syntax]
+comment = { fg = "#a0a1a7", italic = true }
+keyword = "#a626a4"
+string = "#50a14f"
+"string.escape" = "#0184bc"
+"string.special" = "#0184bc"
+escape = "#0184bc"
+number = "#986801"
+boolean = "#986801"
+constant = "#986801"
+function = "#2f6fd6"
+"function.macro" = "#0184bc"
+constructor = "#a66f00"
+type = "#a66f00"
+property = "#d3463b"
+"variable.builtin" = "#d3463b"
+"variable.parameter" = { fg = "#986801", italic = true }
+operator = "#0184bc"
+punctuation = "#50525b"
+"punctuation.special" = "#d3463b"
+delimiter = "#50525b"
+attribute = "#986801"
+tag = "#d3463b"
+label = "#d3463b"
+module = "#a66f00"
+"text.title" = { fg = "#d3463b", bold = true }
+"text.literal" = "#50a14f"
+"text.emphasis" = { italic = true }
+"text.strong" = { bold = true }
+"text.uri" = { fg = "#0184bc", underline = true }
+"text.reference" = "#2f6fd6"

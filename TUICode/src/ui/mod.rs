@@ -1,0 +1,166 @@
+//! Drawing. Reads the application state, only reporting the geometry back.
+mod bars;
+mod completion;
+mod editor;
+mod explorer;
+mod palette;
+mod tabs;
+mod terminal;
+
+use crate::app::{App, PaneArea, Screen};
+use crate::workspace::{Axis, Border};
+use ratatui::Frame;
+use ratatui::layout::{Constraint, Layout, Rect};
+
+fn gutter(app: &App, lines: usize, width: u16) -> u16 {
+    match app.config().editor.line_numbers {
+        true => (lines.to_string().len() as u16).max(3).saturating_add(2).min(width),
+        false => 0,
+    }
+}
+
+/// Splits `area` into panes, each with a tab bar above its text.
+fn panes(app: &App, area: Rect) -> (Vec<PaneArea>, Vec<Border>) {
+    let (areas, borders) = app.workspace().areas(area);
+    let panes = areas
+        .into_iter()
+        .filter_map(|(id, area)| {
+            let pane = app.workspace().pane_by_id(id)?;
+            let doc = app.workspace().document(pane.views[pane.active].doc);
+            let tabs = Rect { height: area.height.min(1), ..area };
+            let text = Rect { y: area.y + tabs.height, height: area.height - tabs.height, ..area };
+            let gutter = gutter(app, doc.rope().len_lines(), text.width);
+            let hits = tabs::layout(app, pane, tabs);
+            Some(PaneArea { pane: id, tabs, text, gutter, hits })
+        })
+        .collect();
+    (panes, borders)
+}
+
+pub fn draw(frame: &mut Frame, app: &mut App) {
+    let prompt_rows = app.prompt().map_or(0, |p| p.fields.len().max(1) as u16);
+    let [main, prompt, status] = Layout::vertical([
+        Constraint::Min(0),
+        Constraint::Length(prompt_rows),
+        Constraint::Length(1),
+    ])
+    .areas(frame.area());
+
+    // The explorer leaves the editors some room, half of a narrow screen.
+    let widest = main.width.saturating_sub(20).max(main.width / 2);
+    let tree_width = match app.explorer() {
+        Some(_) => app.explorer_width().min(widest),
+        None => 0,
+    };
+    let [tree, edge, rest] = Layout::horizontal([
+        Constraint::Length(tree_width),
+        Constraint::Length(tree_width.min(1)),
+        Constraint::Min(0),
+    ])
+    .areas(main);
+    // The terminal sits under the editors, leaving them a few rows.
+    let panel_height = match app.terminals().visible {
+        true => app.terminal_height().min(rest.height.saturating_sub(3)),
+        false => 0,
+    };
+    let dock = rest;
+    let [rest, panel] =
+        Layout::vertical([Constraint::Min(0), Constraint::Length(panel_height)]).areas(rest);
+    let terminal_bar = Rect { height: panel.height.min(1), ..panel };
+    let terminal_area = Rect {
+        y: panel.y + terminal_bar.height,
+        height: panel.height - terminal_bar.height,
+        ..panel
+    };
+    let (terminal_tabs, terminal_new) = terminal::layout(app, terminal_bar);
+    let (pane_areas, borders) = panes(app, rest);
+    let mut separators: Vec<Rect> =
+        borders.iter().filter(|b| b.axis == Axis::Row).map(|b| b.rect).collect();
+    separators.push(edge);
+    let (popup, list) = match app.palette() {
+        Some(p) => palette::areas(frame.area(), p),
+        None => Default::default(),
+    };
+    app.set_screen(Screen {
+        explorer: tree,
+        panes: pane_areas.clone(),
+        palette: popup,
+        palette_list: list,
+        completion: Rect::default(),
+        terminal_bar,
+        terminal_tabs: terminal_tabs.clone(),
+        terminal_new,
+        terminal: terminal_area,
+        body: main,
+        dock,
+        editors: rest,
+        borders,
+        explorer_edge: edge,
+    });
+
+    // Everything not drawn below keeps the theme's background.
+    let theme = app.theme();
+    let whole = frame.area();
+    frame.buffer_mut().set_style(whole, theme.text);
+    if let Some(explorer) = app.explorer() {
+        explorer::draw(frame.buffer_mut(), app, explorer, tree);
+    }
+    for line in separators {
+        for y in line.top()..line.bottom() {
+            for x in line.left()..line.right() {
+                frame.buffer_mut()[(x, y)].set_symbol("│").set_style(theme.separator);
+            }
+        }
+    }
+    let mut cursor = None;
+    for area in &pane_areas {
+        let focused = area.pane == app.workspace().active_pane();
+        tabs::draw(frame.buffer_mut(), app, area, focused);
+        let position = editor::draw(frame.buffer_mut(), app, area, focused);
+        if focused && !app.explorer_focused() && !app.terminal_focused() {
+            cursor = position;
+        }
+    }
+    if panel_height > 0 {
+        let bar = (terminal_bar, &terminal_tabs[..], terminal_new);
+        let position = terminal::draw(frame.buffer_mut(), app, bar, terminal_area);
+        if app.terminal_focused() {
+            cursor = position;
+        }
+    }
+    // The completion popup hangs from the cursor.
+    let popup_area = match (app.completion(), cursor) {
+        (Some(c), Some(at)) => completion::area(app, c, at, main),
+        _ => Rect::default(),
+    };
+    app.set_completion_area(popup_area);
+    if let Some(c) = app.completion() {
+        completion::draw(frame.buffer_mut(), app, c, popup_area);
+    }
+    bars::status(frame, app, status);
+    if let Some(p) = app.prompt() {
+        cursor = bars::prompt(frame, app, p, prompt);
+    }
+    if let Some(p) = app.palette() {
+        cursor = palette::draw(frame.buffer_mut(), app, p, popup, list);
+    }
+    if let Some(position) = cursor {
+        frame.set_cursor_position(position);
+    }
+}
+
+/// File names and messages may contain control characters.
+fn clean(text: &str) -> String {
+    text.chars().map(|c| if c.is_control() { '·' } else { c }).collect()
+}
+
+/// One row of styled text, clipped to its area.
+fn row(
+    buf: &mut ratatui::buffer::Buffer,
+    area: Rect,
+    line: ratatui::text::Line,
+    style: ratatui::style::Style,
+) {
+    use ratatui::widgets::{Paragraph, Widget};
+    Paragraph::new(line).style(style).render(area.intersection(buf.area), buf);
+}

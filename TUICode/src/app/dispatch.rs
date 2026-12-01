@@ -1,0 +1,130 @@
+//! Sends every action to the part of the editor that handles it.
+use super::{App, Focus, PromptKind};
+use crate::action::Action;
+use crate::workspace::Axis;
+
+impl App {
+    /// Sends an action to whatever has the focus.
+    pub fn dispatch(&mut self, action: Action) {
+        if self.palette.is_some() {
+            self.palette_action(action);
+        } else if self.prompt.is_some() {
+            self.prompt_action(action);
+        } else if self.popup.is_some() {
+            self.completion_action(action);
+        } else {
+            self.run(action);
+        }
+    }
+
+    /// Executes an action, ignoring any open input.
+    pub(super) fn run(&mut self, action: Action) {
+        use Action::*;
+        // Anything but typing or scrolling leaves the completion behind.
+        if !matches!(action, InsertChar(_) | Backspace | Scroll { .. }) {
+            self.close_completion();
+        }
+        match action {
+            Palette => self.open_palette(),
+            SaveAll => self.save_all(),
+            Complete | GotoDefinition | FindReferences | RenameSymbol | GoBack | NextDiagnostic
+            | PrevDiagnostic | Diagnostics | RestartServers => {
+                self.code_action(action);
+            }
+            Save => self.save(),
+            SaveAs => self.ask(PromptKind::SaveAs),
+            Open => self.ask(PromptKind::Open),
+            Quit => self.request_quit(),
+            Find | Replace | FindNext | FindPrev => {
+                self.focus = Focus::Editor;
+                self.view.follow = true;
+                match action {
+                    Find => self.open_find(false),
+                    Replace => self.open_find(true),
+                    _ => self.search_step(action == FindNext),
+                }
+            }
+            New => {
+                self.workspace.open_new();
+                self.focus_editor();
+            }
+            Close => self.close(),
+            CloseTab(index) => {
+                self.workspace.activate_tab(index);
+                self.focus_editor();
+                self.close();
+            }
+            ActivateTab(index) => {
+                self.workspace.activate_tab(index);
+                self.focus_editor();
+            }
+            NextFile | PrevFile => {
+                self.workspace.cycle_tab(if action == NextFile { 1 } else { -1 });
+                self.focus_editor();
+            }
+            SplitRight => self.split(Axis::Row),
+            SplitDown => self.split(Axis::Column),
+            FocusPane(pane) => {
+                self.workspace.focus_pane(pane);
+                self.focus_editor();
+            }
+            NextPane | PrevPane => {
+                self.workspace.cycle_pane(if action == NextPane { 1 } else { -1 });
+                self.focus_editor();
+            }
+            ClosePane => self.close_pane(),
+            Scroll { pane, lines, cols } => self.workspace.scroll(pane, lines, cols),
+            ToggleExplorer => self.toggle_explorer(),
+            FocusExplorer => self.toggle_explorer_focus(),
+            Refresh => self.refresh_tree(),
+            ToggleHidden => self.toggle_hidden(),
+            NewFile | NewFolder => self.ask_new_entry(action == NewFolder),
+            Rename => self.ask_rename(),
+            DeleteEntry => self.ask_delete(),
+            ExplorerClick(row) => self.click_tree(row),
+            ExplorerScroll(lines) => self.scroll_tree(lines),
+            ToggleTerminal => self.toggle_terminal(),
+            NewTerminal => self.new_terminal(),
+            CloseTerminal => self.close_terminal(),
+            NextTerminal | PrevTerminal => {
+                self.terminals.cycle(if action == NextTerminal { 1 } else { -1 });
+                self.focus_terminal();
+            }
+            ActivateTerminal(index) => {
+                self.terminals.activate(index);
+                self.focus_terminal();
+            }
+            CloseTerminalTab(index) => {
+                self.terminals.activate(index);
+                self.close_terminal();
+            }
+            TerminalMouse(event) => self.terminal_mouse(event),
+            FocusEditor => self.focus_editor(),
+            Wider | Narrower | Taller | Shorter => self.resize_focused(action),
+            ResizeTo { column, row } => self.resize_drag(column, row),
+            FindFile => self.open_finder(),
+            GitDiffFile | GitDiffProject | NextChange | PrevChange => {
+                self.focus_editor();
+                self.git_action(action);
+            }
+            SearchProject => self.open_project_search(),
+            _ if self.focus == Focus::Explorer => self.tree_action(action),
+            _ if self.focus == Focus::Terminal => self.terminal_action(action),
+            _ => self.edit(action),
+        }
+    }
+
+    pub(super) fn focus_editor(&mut self) {
+        self.focus = Focus::Editor;
+        self.view.follow = true;
+    }
+
+    fn split(&mut self, axis: Axis) {
+        if self.has_room_to_split(axis) {
+            self.workspace.split(axis);
+            self.focus_editor();
+        } else {
+            self.notify("Pas assez de place pour diviser");
+        }
+    }
+}
