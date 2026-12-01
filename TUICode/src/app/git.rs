@@ -38,6 +38,15 @@ pub(super) struct Git {
     ticks: u32,
 }
 
+impl Git {
+    /// Forgets everything but the thread, as when Git is turned off.
+    pub fn clear(&mut self) {
+        let worker = std::mem::take(&mut self.worker);
+        // Late answers belong to another generation.
+        *self = Git { worker, generation: self.generation + 1, ..Git::default() };
+    }
+}
+
 impl App {
     /// The current branch, inside a repository.
     pub fn branch(&self) -> Option<&str> {

@@ -51,6 +51,26 @@ impl History {
         self.open = true;
     }
 
+    pub fn depth(&self) -> usize {
+        self.undo.len()
+    }
+
+    /// Makes one step of everything recorded since `depth` was `mark`. Redoing
+    /// it leaves the cursor where it started.
+    pub fn squash(&mut self, mark: usize) {
+        self.open = false;
+        if self.undo.len() <= mark {
+            return;
+        }
+        let rest = self.undo.split_off(mark + 1);
+        let Some(first) = self.undo.get_mut(mark) else { return };
+        for step in rest {
+            first.changes.extend(step.changes);
+            first.id = step.id;
+        }
+        first.after = first.before;
+    }
+
     pub fn break_group(&mut self) {
         self.open = false;
     }

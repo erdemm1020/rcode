@@ -79,7 +79,7 @@ pub fn draw(
         let (label, detail) = (clean(&item.label), clean(&item.detail));
         // Shortcuts are aligned on the right; previews follow their place.
         let gap = match item.target {
-            Target::Command(_) => {
+            Target::Command(_) | Target::Setting(_) | Target::Binding(_) => {
                 usize::from(line.width).saturating_sub(label.width() + detail.width() + 2)
             }
             Target::File(_) | Target::Place { .. } => 2,

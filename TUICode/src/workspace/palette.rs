@@ -60,6 +60,9 @@ const COMMANDS: &[(&str, &str)] = &[
     ("Git : diff du projet", "git_diff_project"),
     ("Git : changement suivant", "next_change"),
     ("Git : changement précédent", "prev_change"),
+    ("Réglages : ouvrir l'écran", "settings"),
+    ("Réglages : ouvrir le fichier de configuration", "open_config"),
+    ("Réglages : basculer le mode Vim", "toggle_vim"),
     ("Application : quitter", "quit"),
 ];
 
@@ -67,13 +70,17 @@ pub const COMMAND_COUNT: usize = COMMANDS.len();
 
 pub struct Command {
     pub label: &'static str,
+    /// The action's name in the configuration.
+    pub name: &'static str,
     pub action: Action,
 }
 
 pub fn commands() -> Vec<Command> {
     COMMANDS
         .iter()
-        .filter_map(|&(label, name)| Some(Command { label, action: Action::from_name(name)? }))
+        .filter_map(|&(label, name)| {
+            Some(Command { label, name, action: Action::from_name(name)? })
+        })
         .collect()
 }
 

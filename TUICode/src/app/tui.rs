@@ -1,6 +1,7 @@
 //! Real terminal setup and event loop.
 use super::{App, Message};
 use crate::{images, ui};
+use ratatui::crossterm::cursor::SetCursorStyle;
 use ratatui::crossterm::event::{
     self, DisableBracketedPaste, DisableMouseCapture, EnableBracketedPaste, EnableMouseCapture,
     KeyboardEnhancementFlags, PopKeyboardEnhancementFlags, PushKeyboardEnhancementFlags,
@@ -26,6 +27,7 @@ fn enable_extras(mouse: bool) {
 }
 
 fn disable_extras() {
+    let _ = execute!(stdout(), SetCursorStyle::DefaultUserShape);
     let _ = execute!(stdout(), PopKeyboardEnhancementFlags);
     let _ = execute!(stdout(), DisableMouseCapture);
     let _ = execute!(stdout(), DisableBracketedPaste);
@@ -64,8 +66,28 @@ pub fn run(mut app: App) -> io::Result<()> {
     thread::spawn(move || read_input(sender, &reader));
 
     let mut ticked = Instant::now();
+    let mut shape = None;
+    let mut mouse = app.config().editor.mouse;
     while !app.should_quit() {
         terminal.draw(|frame| ui::draw(frame, &mut app))?;
+        if app.config().editor.mouse != mouse {
+            mouse = app.config().editor.mouse;
+            let _ = match mouse {
+                true => execute!(stdout(), EnableMouseCapture),
+                false => execute!(stdout(), DisableMouseCapture),
+            };
+        }
+        // With Vim, the shape of the cursor tells the mode.
+        let wanted = app.vim_mode().map(|_| app.block_cursor());
+        if wanted != shape {
+            shape = wanted;
+            let style = match wanted {
+                Some(true) => SetCursorStyle::SteadyBlock,
+                Some(false) => SetCursorStyle::SteadyBar,
+                None => SetCursorStyle::DefaultUserShape,
+            };
+            let _ = execute!(stdout(), style);
+        }
         // Only the first picture is worth questioning the terminal.
         if app.needs_picker() {
             let setting = app.config().images.protocol.clone();

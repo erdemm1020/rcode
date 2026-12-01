@@ -175,3 +175,23 @@ fn large_minified_files_stay_plain() {
     let (app, _rx) = start("b.rs", &"fn f() {}\n".repeat(150_000));
     assert!(app.parsing());
 }
+
+#[test]
+fn a_reparse_that_takes_too_long_is_abandoned() {
+    // An error near the start makes Tree-sitter recover through the whole file.
+    let code = "fn item(value: u32) -> u32 { value + 1 } // line\n".repeat(25_000);
+    let (mut app, rx) = start("big.rs", &code);
+    settle(&mut app, &rx);
+    typed(&mut app, "x");
+    let started = std::time::Instant::now();
+    settle(&mut app, &rx);
+    assert!(started.elapsed() < Duration::from_millis(1500), "{:?}", started.elapsed());
+    // The previous colours stay, moved with the text.
+    let screen = draw(&mut app);
+    assert_eq!(Some(cell(&screen, "// line").fg), app.theme().syntax("comment").fg);
+    // Once the error is gone, parsing catches up quickly.
+    key(&mut app, KeyCode::Char('z'), M::CONTROL);
+    settle(&mut app, &rx);
+    let screen = draw(&mut app);
+    assert_eq!(Some(cell(&screen, "fn ").fg), app.theme().syntax("keyword").fg);
+}

@@ -26,6 +26,9 @@ impl App {
         {
             return self.notify("Document en lecture seule");
         }
+        if let Some(controls) = self.vim.as_mut() {
+            controls.vim.inserted(&action);
+        }
         let doc = self.workspace.doc_mut();
         // What completion needs to know once the text has changed.
         let (typed, erased) = match action {

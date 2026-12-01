@@ -1,4 +1,5 @@
 //! Text model. No ratatui/crossterm dependency here.
+mod batch;
 mod document;
 mod edit;
 mod history;

@@ -118,6 +118,13 @@ impl Document {
         pos + self.rope.chars_at(pos).take_while(|&c| is_identifier(c)).count()
     }
 
+    /// The first character of a line that is not a blank, else its end.
+    pub fn first_non_blank(&self, line: usize) -> usize {
+        let (start, end) = (self.line_start(line), self.line_end(line));
+        let blanks = self.rope.chars_at(start).take(end - start);
+        start + blanks.take_while(|c| c.is_whitespace()).count()
+    }
+
     pub fn select_all(&mut self) {
         self.set_cursor(0, false);
         self.set_cursor(self.rope.len_chars(), true);

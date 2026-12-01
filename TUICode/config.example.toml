@@ -8,6 +8,7 @@ line_numbers = true
 mouse = true           # false : la souris reste gérée par le terminal
 auto_close = true      # ferme parenthèses, accolades, crochets et guillemets
 auto_indent = true     # indente après une accolade, aligne celle qui ferme
+controls = "classic"   # classic (souris, Ctrl+S...) ou vim
 
 [ui]
 icons = true           # icônes Nerd Font (voir `rcode --install-font`)
@@ -48,3 +49,7 @@ shell = ""             # vide : votre shell habituel
 # Dans le terminal, seules ces touches restent à l'éditeur ; le reste va au programme.
 [terminal_keys]
 # "f4" = "none"
+
+# Ajouts au mode normal de Vim : ici une touche simple peut lancer une action.
+[vim_keys]
+# "space" = "find_file"

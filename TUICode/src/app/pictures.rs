@@ -48,6 +48,13 @@ impl App {
         self.pictures.redraw = true;
     }
 
+    /// The setting changed: the terminal is asked again.
+    pub(super) fn forget_pictures(&mut self) {
+        self.pictures.picker = None;
+        self.pictures.shown.clear();
+        self.pictures.redraw = true;
+    }
+
     /// True once after pictures drawn as pixels moved or disappeared.
     pub fn take_redraw(&mut self) -> bool {
         std::mem::take(&mut self.pictures.redraw)

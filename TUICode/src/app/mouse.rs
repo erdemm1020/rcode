@@ -60,8 +60,8 @@ impl App {
             return Some(self.in_terminal(event));
         }
         if event.kind == K::Up(MouseButton::Left) {
-            self.mouse.dragging = None;
-            return None;
+            let selecting = self.mouse.dragging.take().is_some();
+            return (selecting && self.vim.is_some()).then_some(Action::VimMouseDone);
         }
         if self.palette.is_some() {
             return self.palette_mouse(event);

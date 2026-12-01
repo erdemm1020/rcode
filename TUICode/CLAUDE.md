@@ -4,7 +4,7 @@
 
 ## État
 
-Phases 1 à 7 terminées, en attente de la demande de phase 8.
+Les 8 phases sont terminées. Reste surtout : vérifier Linux et Windows (voir Limites).
 
 ## Architecture
 
@@ -48,6 +48,13 @@ saisie / LSP / PTY / Git / recherche  (threads)
   qu'à la première image, thread de saisie en pause (`tui::Gate`).
 - Ne jamais appeler `Terminal::clear` ni `cursor::position` : la réponse du terminal serait lue
   par le thread de saisie (plantage). Effacer avec `Clear` puis `swap_buffers`.
+- Vim : le moteur (`vim/`) agit sur `Document` et renvoie des `Effect` à l'application. En
+  mode normal le clavier devient `Action::VimKey`, sauf `[vim_keys]` et les touches à
+  modificateur laissées à l'éditeur. En insertion tout passe par les actions habituelles,
+  enregistrées pour `.` et annulées d'un bloc (`begin_group`/`end_group`).
+- Réglages : `App::apply_config` est le seul endroit qui applique un changement à chaud. Un
+  fichier de configuration invalide n'est jamais réécrit.
+- Analyse syntaxique : 5 s au plus la première fois, 250 ms ensuite (`syntax/worker.rs`).
 - Aucune couleur en dur dans `ui` (sauf les icônes) : tout vient de `Theme`.
 - `ui` calcule la géométrie, la rend à `App::set_screen` (défilement, souris), puis dessine.
 - Focus : palette > saisie > complétion > éditeur, explorateur ou terminal (`Focus`). Chacun a
@@ -65,18 +72,19 @@ src/
   main.rs, lib.rs
   cli.rs          arguments (parsés à la main)
   action.rs       enum Action + noms utilisés dans le TOML
-  keymap.rs       raccourcis par défaut et utilisateur
+  keymap/         raccourcis (mod), defaults, names (lecture et écriture des touches)
   config.rs       TOML
   clipboard.rs    arboard, repli OSC 52 (SSH)
   icons.rs        icônes Nerd Font et repli texte
   fonts.rs        --install-font
   theme.rs        chargement des thèmes
-  text/           document, édition, mouvements, historique, recherche, fichiers, colonnes,
+  text/           document, édition, batch, mouvements, historique, recherche, fichiers, colonnes,
                   smart (fermeture automatique, indentation)
   app/            état (mod), dispatch, editor, files, filetree, find, prompt, palette,
                   view (géométrie, défilement), mouse, tui, syntax (synchronisation, messages),
                   code (requêtes, réponses, diagnostics), completion, navigate, rename, terminal,
-                  search, git, resize, watch (fichiers changés sur le disque), pictures
+                  search, git, resize, watch (fichiers changés sur le disque), pictures,
+                  vim, settings
   ui/             editor, tabs, explorer, palette, completion, terminal, bars (état, saisie)
   workspace/      modèle sans état d'interface : documents, panneaux, onglets (mod, close),
                   layout (arbre des divisions), explorer, fsops, palette (commandes)
@@ -87,7 +95,8 @@ src/
   project/        files (parcours, classement), grep, worker
   git/            diff (Myers), repo (commande git), worker
   images/         décodage, détection du protocole, worker
-  vim/            mode Vim                               P8
+  vim/            moteur : keys, normal, travel, motion, object, operator, command (`:`)
+  settings/       liste des réglages, modification du TOML sans perdre les commentaires
 languages/*.toml  un fichier par langage : grammaire, indentation, racines, serveur
 themes/*.toml     one-dark, one-light, terminal
 tests/            tests d'intégration, un fichier par domaine
@@ -137,6 +146,11 @@ Toute autre dépendance doit être justifiée. Dépendance ajoutée à la phase 
 - Fichier > 16 Mo : non envoyé au serveur.
 - Aperçus des références lus sur le thread principal (500 lieux, fichiers de 1 Mo au plus).
 - C/C++ : sans `compile_commands.json`, clangd peut renommer incomplètement.
+- Vim : pas de bloc visuel, macros, marques, registres nommés (sauf `"+`), ni d'expressions
+  régulières (`/` et `:s` en texte simple) ; `.` ignore un nouveau compteur. La grammaire des
+  mouvements et opérateurs est fixe : `[vim_keys]` ajoute des raccourcis, sans la redéfinir.
+- Grand fichier avec une erreur de syntaxe près du début (environ 250 Ko et plus) : couleurs
+  et erreurs figées jusqu'à ce que le code redevienne valide.
 - Sans couleurs : fichier > 16 Mo, ou > 1 Mo avec des lignes de plus de 1000 octets en moyenne.
 - Mémoire des arbres : environ 35 fois la taille du fichier (10 Mo -> 360 Mo).
 - C/C++ : les macros peuvent produire de fausses erreurs de syntaxe.
@@ -159,6 +173,7 @@ Toute autre dépendance doit être justifiée. Dépendance ajoutée à la phase 
 - Nouveau langage intégré : crate dans `grammar.rs`, fichier dans `languages/`, entrée dans
   `language.rs`. Les règles de coloration placées après l'emportent.
 - Nouvel élément de thème : `theme!` dans `theme.rs` et les trois fichiers de `themes/`.
+- Nouveau réglage : `config.rs`, `config.example.toml`, `settings/mod.rs`, `apply_config`.
 - Nouvelle commande : `action.rs`, puis `workspace/palette.rs` si elle est proposée à l'utilisateur.
 - Textes de l'interface en français, commentaires du code en anglais.
 - Format : `cargo fmt` (voir `rustfmt.toml`).
@@ -188,4 +203,7 @@ cargo install --path .        # installe `rcode` dans ~/.cargo/bin
 - [x] P5 Terminal intégré
 - [x] P6 Recherche projet, Git ; rechargement automatique, redimensionnement
 - [x] P7 Images ; fermeture et indentation automatiques
-- [ ] P8 Mode Vim, écran de réglages, optimisation (< 100 ms, fichier 10 Mo)
+- [x] P8 Mode Vim, écran de réglages, optimisation (< 100 ms, fichier 10 Mo)
+
+Mesures (Apple Silicon, `--release`) : démarrage 5 à 8 ms, frappe sur 10 Mo 5 ms au plus,
+processeur au repos moins de 1 %, mémoire 16 Mo (petit fichier) à 550 Mo (10 Mo de Rust).

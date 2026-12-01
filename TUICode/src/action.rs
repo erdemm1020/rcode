@@ -89,6 +89,13 @@ pub enum Action {
     TerminalMouse(MouseEvent),
     ActivateTerminal(usize),
     CloseTerminalTab(usize),
+    /// A key for the Vim engine.
+    VimKey(KeyEvent),
+    /// The button was released: a selection may start the visual mode.
+    VimMouseDone,
+    ToggleVim,
+    Settings,
+    OpenConfig,
     // Size of whatever has the focus.
     GitDiffFile,
     GitDiffProject,
@@ -196,6 +203,9 @@ impl Action {
         "prev_change" => PrevChange,
         "find_file" => FindFile,
         "search_project" => SearchProject,
+        "toggle_vim" => ToggleVim,
+        "settings" => Settings,
+        "open_config" => OpenConfig,
         "wider" => Wider,
         "narrower" => Narrower,
         "taller" => Taller,

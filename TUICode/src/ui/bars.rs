@@ -2,6 +2,7 @@
 use super::{clean, tabs};
 use crate::app::{App, Pending, Prompt, PromptKind};
 use crate::icons;
+use crate::vim::Mode;
 use ratatui::Frame;
 use ratatui::layout::{Position, Rect};
 use ratatui::text::{Line, Span};
@@ -38,6 +39,15 @@ pub fn status(frame: &mut Frame, app: &App, area: Rect) {
     }
     if let Some(task) = app.server_progress() {
         left += &format!("  ⟳ {task}");
+    }
+    if let Some(mode) = app.vim_mode() {
+        let mode = match mode {
+            Mode::Normal => "NORMAL",
+            Mode::Insert => "INSERTION",
+            Mode::Visual => "VISUEL",
+            Mode::VisualLine => "VISUEL LIGNE",
+        };
+        left = format!(" {mode} {} {left}", app.vim_pending());
     }
     let (line, col) = doc.line_col(doc.cursor());
     let ending = format!("{:?}", doc.line_ending()).to_uppercase();
@@ -111,6 +121,10 @@ pub fn prompt(frame: &mut Frame, app: &App, p: &Prompt, area: Rect) -> Option<Po
         PromptKind::NewFolder(base) => (vec![format!("Nouveau dossier{} : ", folder(base))], NAME),
         PromptKind::Rename(_) => (vec!["Renommer en : ".into()], NAME),
         PromptKind::RenameSymbol(_) => (vec!["Renommer le symbole en : ".into()], NAME),
+        PromptKind::VimCommand => (vec![":".into()], ""),
+        PromptKind::VimSearch { forward, .. } => {
+            (vec![if *forward { "/".into() } else { "?".into() }], "")
+        }
         PromptKind::Find => (vec!["Rechercher : ".into()], "Entrée/↓ ↑ · Ctrl+T casse · Échap"),
         PromptKind::Replace => (
             vec!["Rechercher : ".into(), "Remplacer  : ".into()],

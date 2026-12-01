@@ -1,9 +1,11 @@
 //! Languages and theme, document synchronisation, and background messages.
 use super::App;
+use crate::config::Editor;
 use crate::lsp::{Incoming, Snapshot};
 use crate::project::Reply;
 use crate::syntax::{Highlighter, Language, Parsed, Registry};
 use crate::terminal::Signal;
+use crate::text::Document;
 use crate::theme::Theme;
 use ratatui::crossterm::event::Event;
 use std::path::Path;
@@ -21,6 +23,16 @@ pub enum Message {
     Git(Box<crate::git::Reply>),
     /// From the terminal with this number.
     Terminal(usize, Signal),
+}
+
+/// Indentation and typing help: the language's choices over the settings.
+fn habits(doc: &mut Document, language: Option<&Language>, editor: &Editor) {
+    let mut rules = language.map_or_else(Language::plain_rules, Language::rules);
+    rules.auto_close = editor.auto_close;
+    rules.auto_indent = editor.auto_indent;
+    doc.rules = rules;
+    doc.tab_width = language.and_then(|l| l.tab_width).unwrap_or(editor.tab_width);
+    doc.insert_spaces = language.and_then(|l| l.insert_spaces).unwrap_or(editor.insert_spaces);
 }
 
 impl App {
@@ -53,6 +65,7 @@ impl App {
 
     /// Reads `themes/` and `languages/` in the configuration folder.
     pub fn load_user_files(&mut self, folder: &Path) {
+        self.folder = Some(folder.to_path_buf());
         let (languages, errors) = Registry::load(Some(&folder.join("languages")));
         self.languages = languages;
         let (theme, error) = Theme::load(&self.config.ui.theme, Some(&folder.join("themes")));
@@ -109,6 +122,16 @@ impl App {
         &self.highlighter
     }
 
+    /// Gives every document the indentation and typing habits of its language,
+    /// after the settings changed.
+    pub(super) fn apply_habits(&mut self) {
+        let editor = &self.config.editor;
+        for (_, doc) in self.workspace.documents_mut() {
+            let language = doc.path().and_then(|p| self.languages.detect(p));
+            habits(doc, language, editor);
+        }
+    }
+
     /// Tells the highlighter and the language servers about new, changed and
     /// closed documents.
     pub(super) fn sync_documents(&mut self) {
@@ -119,13 +142,7 @@ impl App {
             let edits = doc.take_edits();
             let language = doc.path().and_then(|p| self.languages.detect(p));
             if self.highlighter.sync(id, language, doc.rope(), edits.as_deref()) {
-                let mut rules = language.map_or_else(Language::plain_rules, Language::rules);
-                rules.auto_close = editor.auto_close;
-                rules.auto_indent = editor.auto_indent;
-                doc.rules = rules;
-                doc.tab_width = language.and_then(|l| l.tab_width).unwrap_or(editor.tab_width);
-                doc.insert_spaces =
-                    language.and_then(|l| l.insert_spaces).unwrap_or(editor.insert_spaces);
+                habits(doc, language, editor);
             }
             if self.config.lsp.enabled {
                 let snapshot = Snapshot {

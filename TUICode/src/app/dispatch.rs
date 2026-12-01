@@ -6,6 +6,12 @@ use crate::workspace::Axis;
 impl App {
     /// Sends an action to whatever has the focus.
     pub fn dispatch(&mut self, action: Action) {
+        let before = self.view().doc;
+        self.route(action);
+        self.leave_document(before);
+    }
+
+    fn route(&mut self, action: Action) {
         if self.palette.is_some() {
             self.palette_action(action);
         } else if self.prompt.is_some() {
@@ -101,6 +107,11 @@ impl App {
             }
             TerminalMouse(event) => self.terminal_mouse(event),
             FocusEditor => self.focus_editor(),
+            VimKey(key) => self.vim_key(key),
+            Settings => self.open_settings(),
+            OpenConfig => self.open_config(),
+            ToggleVim => self.toggle_vim(),
+            VimMouseDone => self.vim_after_mouse(),
             Wider | Narrower | Taller | Shorter => self.resize_focused(action),
             ResizeTo { column, row } => self.resize_drag(column, row),
             FindFile => self.open_finder(),
@@ -120,7 +131,7 @@ impl App {
         self.view.follow = true;
     }
 
-    fn split(&mut self, axis: Axis) {
+    pub(super) fn split(&mut self, axis: Axis) {
         if self.has_room_to_split(axis) {
             self.workspace.split(axis);
             self.focus_editor();

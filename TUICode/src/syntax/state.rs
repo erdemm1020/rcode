@@ -33,8 +33,10 @@ struct State {
     show_errors: bool,
     tree: Option<(Arc<Grammar>, Tree)>,
     errors: Vec<SyntaxError>,
-    /// Left uncoloured because of its size.
+    /// Left uncoloured because of its size or the time it takes.
     plain: bool,
+    /// The first parse took too long: not tried again.
+    gave_up: bool,
     /// The text changed since the last job was sent.
     stale: bool,
     pending: Option<Pending>,
@@ -94,7 +96,7 @@ impl Highlighter {
             }
         }
         let grammar = language.and_then(|l| l.grammar.as_ref());
-        state.plain = grammar.is_some() && too_large(rope);
+        state.plain = grammar.is_some() && (state.gave_up || too_large(rope));
         if let (Some(worker), Some(grammar)) = (&self.worker, grammar)
             && state.stale
             && state.pending.is_none()
@@ -125,7 +127,13 @@ impl Highlighter {
             return None;
         }
         match parsed.result {
-            Ok(mut outcome) => {
+            // The previous tree stays, already adjusted to the edits; the next
+            // edit tries again.
+            Ok(None) => {
+                state.gave_up = state.tree.is_none();
+                None
+            }
+            Ok(Some(mut outcome)) => {
                 pending.edits.iter().for_each(|e| outcome.tree.edit(e));
                 state.errors = if state.show_errors { outcome.errors } else { Vec::new() };
                 state.tree = Some((outcome.grammar, outcome.tree));

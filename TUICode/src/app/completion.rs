@@ -201,7 +201,11 @@ impl App {
                 popup.selected = index.min(count - 1);
                 self.accept_completion();
             }
-            Cancel => self.close_completion(),
+            Cancel => {
+                self.close_completion();
+                // With Vim, Escape also ends the insertion.
+                self.vim_escape();
+            }
             other => self.run(other),
         }
     }

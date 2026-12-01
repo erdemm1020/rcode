@@ -1,10 +1,15 @@
 //! The parsing thread.
-use super::{Grammar, SyntaxError, Tree, errors, parse};
+use super::{Grammar, SyntaxError, Tree, errors, parse_within};
 use ropey::Rope;
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::mpsc::{Sender, channel};
 use std::thread;
+use std::time::Duration;
+
+/// Time allowed for a first parse, and to follow an edit.
+const FIRST: Duration = Duration::from_secs(5);
+const AGAIN: Duration = Duration::from_millis(250);
 
 pub(super) struct Job {
     pub doc: usize,
@@ -26,7 +31,8 @@ pub(super) struct Outcome {
 pub struct Parsed {
     pub(super) doc: usize,
     pub(super) ticket: u64,
-    pub(super) result: Result<Outcome, String>,
+    /// `Ok(None)`: it took too long.
+    pub(super) result: Result<Option<Outcome>, String>,
 }
 
 /// Starts the thread; it stops when the returned sender is dropped.
@@ -39,11 +45,13 @@ pub(super) fn spawn(reply: impl Fn(Parsed) + Send + 'static) -> Sender<Job> {
                 .entry(job.grammar.clone())
                 .or_insert_with(|| Grammar::load(&job.grammar).map(Arc::new))
                 .clone();
-            let result = grammar.and_then(|grammar| {
-                let tree = parse(&grammar, &job.rope, job.old.as_ref())
-                    .ok_or("analyse syntaxique impossible")?;
-                let errors = errors(&tree);
-                Ok(Outcome { grammar, tree, errors })
+            let result = grammar.map(|grammar| {
+                let budget = if job.old.is_some() { AGAIN } else { FIRST };
+                let tree = parse_within(&grammar, &job.rope, job.old.as_ref(), budget.into());
+                tree.map(|tree| {
+                    let errors = errors(&tree);
+                    Outcome { grammar, tree, errors }
+                })
             });
             reply(Parsed { doc: job.doc, ticket: job.ticket, result });
         }

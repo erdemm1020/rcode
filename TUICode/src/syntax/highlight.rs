@@ -22,7 +22,7 @@ pub fn paint(grammar: &Grammar, tree: &Tree, rope: &Rope, range: Range<usize>) -
         inline_nodes(&mut tree.walk(), &range, &mut blocks);
         for node in blocks {
             if parser.set_included_ranges(&[node.range()]).is_ok()
-                && let Some(inner) = parse_with(&mut parser, rope, None)
+                && let Some(inner) = parse_with(&mut parser, rope, None, None)
             {
                 apply(query, offset, inner.root_node(), rope, &range, &mut out);
             }

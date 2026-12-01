@@ -42,6 +42,12 @@ impl App {
 
     /// Searches again from where the prompt was opened.
     pub(super) fn incremental_search(&mut self) {
+        if let Some(p) = &self.prompt
+            && let PromptKind::VimSearch { forward, origin } = p.kind
+        {
+            let query = p.fields[0].text.clone();
+            return self.vim_incremental(&query, forward, origin);
+        }
         let Some(p) = self.prompt.as_ref().filter(|p| p.is_search() && p.active == 0) else {
             return;
         };

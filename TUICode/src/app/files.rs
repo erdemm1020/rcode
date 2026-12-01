@@ -107,6 +107,9 @@ impl App {
                 self.notify(&format!("Enregistré : {name}"));
                 self.refresh_tree();
                 self.refresh_git();
+                if let Some(path) = self.doc().path().map(Path::to_path_buf) {
+                    self.reload_config(&path);
+                }
             }
             Err(e) => self.notify(&format!("Échec de l'enregistrement : {e}")),
         }
@@ -154,6 +157,11 @@ impl App {
             self.workspace.close_pane();
             self.view.follow = true;
         }
+    }
+
+    /// Quits without asking anything.
+    pub(super) fn quit_now(&mut self) {
+        self.quit = true;
     }
 
     pub(super) fn request_quit(&mut self) {

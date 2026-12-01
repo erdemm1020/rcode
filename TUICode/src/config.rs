@@ -18,6 +18,8 @@ pub struct Config {
     pub prompt_keys: BTreeMap<String, String>,
     pub explorer_keys: BTreeMap<String, String>,
     pub terminal_keys: BTreeMap<String, String>,
+    /// Added to the Vim normal mode.
+    pub vim_keys: BTreeMap<String, String>,
 }
 
 #[derive(Deserialize, Clone, PartialEq, Debug)]
@@ -115,6 +117,8 @@ pub struct Editor {
     pub auto_close: bool,
     /// Indent after an opening bracket, and align closing ones.
     pub auto_indent: bool,
+    /// `classic` or `vim`.
+    pub controls: String,
 }
 
 impl Default for Editor {
@@ -126,6 +130,7 @@ impl Default for Editor {
             mouse: true,
             auto_close: true,
             auto_indent: true,
+            controls: "classic".into(),
         }
     }
 }
@@ -151,6 +156,9 @@ impl Config {
         let protocols = ["auto", "kitty", "iterm2", "sixel", "halfblocks", "off"];
         if !protocols.contains(&config.images.protocol.as_str()) {
             return Err(format!("images.protocol doit valoir : {}", protocols.join(", ")));
+        }
+        if !["classic", "vim"].contains(&config.editor.controls.as_str()) {
+            return Err("editor.controls doit valoir classic ou vim".into());
         }
         Ok(config)
     }

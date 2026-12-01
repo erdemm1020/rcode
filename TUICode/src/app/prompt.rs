@@ -98,6 +98,13 @@ pub enum PromptKind {
     Rename(PathBuf),
     /// Rename the symbol at this position.
     RenameSymbol(usize),
+    /// Vim's `:`.
+    VimCommand,
+    /// Vim's `/` and `?`, from the position `origin`.
+    VimSearch {
+        forward: bool,
+        origin: usize,
+    },
     Confirm(Pending),
 }
 
@@ -122,7 +129,7 @@ impl Prompt {
     }
 
     pub fn is_search(&self) -> bool {
-        matches!(self.kind, PromptKind::Find | PromptKind::Replace)
+        matches!(self.kind, PromptKind::Find | PromptKind::Replace | PromptKind::VimSearch { .. })
     }
 }
 
@@ -168,7 +175,12 @@ impl App {
         match action {
             ToggleCase => prompt.case_sensitive = !prompt.case_sensitive,
             NextField => return prompt.active = (prompt.active + 1) % prompt.fields.len(),
-            Cancel => return self.prompt = None,
+            Cancel => {
+                if let PromptKind::VimSearch { origin, .. } = prompt.kind {
+                    self.workspace.doc_mut().set_cursor(origin, false);
+                }
+                return self.prompt = None;
+            }
             Confirm => return self.submit(),
             FindNext | FindPrev if prompt.is_search() => {
                 return self.search_step(action == FindNext);
@@ -214,6 +226,10 @@ impl App {
             PromptKind::Find => self.search_step(true),
             PromptKind::Replace if prompt.active == 0 => self.search_step(true),
             PromptKind::Replace => self.replace_one(),
+            PromptKind::VimSearch { forward, .. } => {
+                let Some(prompt) = self.prompt.take() else { return };
+                self.vim_search_done(prompt.fields[0].text.clone(), forward);
+            }
             PromptKind::Confirm(_) => {}
             // The remaining kinds take one name.
             _ => {
@@ -231,6 +247,7 @@ impl App {
                     PromptKind::NewFolder(base) => self.create_entry(&base, &text, true),
                     PromptKind::Rename(path) => self.rename_entry(&path, &text),
                     PromptKind::RenameSymbol(at) => self.rename_symbol(at, text),
+                    PromptKind::VimCommand => self.vim_command(&text),
                     _ => {}
                 }
             }

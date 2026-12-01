@@ -18,7 +18,7 @@ pub fn draw(buf: &mut Buffer, app: &App, pane: &PaneArea, focused: bool) -> Opti
     let (area, gutter) = (pane.text, pane.gutter);
     let width = usize::from(area.width - gutter);
     let cursor_line = focused.then(|| doc.line_of(doc.cursor()));
-    let selection = doc.selection().filter(|_| focused);
+    let selection = app.selection().filter(|_| focused);
     let search = app.prompt().filter(|p| focused && p.is_search()).and_then(|p| {
         let query = &p.fields[0].text;
         let len = query.chars().count();

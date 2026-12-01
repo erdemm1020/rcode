@@ -14,7 +14,9 @@ pub use worker::Parsed;
 
 use crate::text::TextEdit;
 use ropey::Rope;
-use tree_sitter::{InputEdit, Node, Parser, Point};
+use std::ops::ControlFlow;
+use std::time::{Duration, Instant};
+use tree_sitter::{InputEdit, Node, ParseOptions, ParseState, Parser, Point};
 
 /// Errors kept per file.
 const MAX_ERRORS: usize = 500;
@@ -37,15 +39,38 @@ fn chunk_from(rope: &Rope, byte: usize) -> &[u8] {
     &chunk.as_bytes()[byte - start..]
 }
 
-fn parse_with(parser: &mut Parser, rope: &Rope, old: Option<&Tree>) -> Option<Tree> {
-    parser.parse_with_options(&mut |byte, _| chunk_from(rope, byte), old, None)
+/// `None` when the parse failed or took longer than `budget`.
+fn parse_with(
+    parser: &mut Parser,
+    rope: &Rope,
+    old: Option<&Tree>,
+    budget: Option<Duration>,
+) -> Option<Tree> {
+    let started = Instant::now();
+    let mut watch = |_: &ParseState| match budget.is_some_and(|b| started.elapsed() > b) {
+        true => ControlFlow::Break(()),
+        false => ControlFlow::Continue(()),
+    };
+    let options = ParseOptions::new().progress_callback(&mut watch);
+    parser.parse_with_options(&mut |byte, _| chunk_from(rope, byte), old, Some(options))
 }
 
 /// Parses the text, reusing what `old` (already edited) still describes.
 pub fn parse(grammar: &Grammar, rope: &Rope, old: Option<&Tree>) -> Option<Tree> {
+    parse_within(grammar, rope, old, None)
+}
+
+/// Like `parse`, giving up after `budget`: recovering from a syntax error in a
+/// large file can take seconds.
+fn parse_within(
+    grammar: &Grammar,
+    rope: &Rope,
+    old: Option<&Tree>,
+    budget: Option<Duration>,
+) -> Option<Tree> {
     let mut parser = Parser::new();
     parser.set_language(&grammar.language).ok()?;
-    parse_with(&mut parser, rope, old)
+    parse_with(&mut parser, rope, old, budget)
 }
 
 pub fn input_edit(edit: &TextEdit) -> InputEdit {

@@ -161,6 +161,11 @@ impl Workspace {
         id
     }
 
+    /// The indentation of documents to come.
+    pub fn set_indent(&mut self, tab_width: usize, insert_spaces: bool) {
+        (self.tab_width, self.insert_spaces) = (tab_width, insert_spaces);
+    }
+
     pub fn open_new(&mut self) {
         let id = self.add(Document::new(""));
         self.show(id);

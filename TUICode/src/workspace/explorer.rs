@@ -160,7 +160,11 @@ impl Explorer {
     }
 
     pub fn toggle_hidden(&mut self) {
-        self.show_hidden = !self.show_hidden;
+        self.set_hidden(!self.show_hidden);
+    }
+
+    pub fn set_hidden(&mut self, show: bool) {
+        self.show_hidden = show;
         self.refresh();
     }
 

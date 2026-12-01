@@ -15,10 +15,12 @@ mod prompt;
 mod rename;
 mod resize;
 mod search;
+mod settings;
 mod syntax;
 mod terminal;
 pub mod tui;
 mod view;
+mod vim;
 mod watch;
 
 pub use code::Problem;
@@ -39,10 +41,12 @@ use crate::syntax::{Highlighter, Registry};
 use crate::terminal::Panel;
 use crate::text::{Document, Stamp};
 use crate::theme::Theme;
+use crate::vim::Mode;
 use crate::workspace::explorer::Explorer;
 use crate::workspace::{DocId, View, Workspace};
 use ratatui::crossterm::event::{Event, KeyEventKind};
 use std::collections::HashMap;
+use std::path::PathBuf;
 use std::sync::mpsc::Sender;
 
 #[derive(Clone, Copy, PartialEq)]
@@ -69,6 +73,10 @@ pub struct App {
     searcher: Searcher,
     git: git::Git,
     pictures: pictures::Pictures,
+    /// Where `config.toml`, themes and languages are.
+    folder: Option<PathBuf>,
+    /// The Vim engine, with the Vim controls.
+    vim: Option<vim::Controls>,
     /// Where background threads report; set by `attach`.
     messages: Option<Sender<Message>>,
     prompt: Option<Prompt>,
@@ -106,6 +114,8 @@ impl App {
             searcher: Searcher::default(),
             git: Default::default(),
             pictures: Default::default(),
+            vim: None,
+            folder: None,
             config,
             keymap,
             workspace,
@@ -131,6 +141,7 @@ impl App {
             wanted: None,
         };
         errors.iter().for_each(|e| app.notify(e));
+        app.set_controls();
         app
     }
 
@@ -232,7 +243,11 @@ impl App {
             Context::Completion
         } else {
             match self.focus {
-                Focus::Editor => Context::Editor,
+                Focus::Editor => match self.vim_mode() {
+                    None => Context::Editor,
+                    Some(Mode::Insert) => Context::VimInsert,
+                    Some(_) => Context::VimNormal,
+                },
                 Focus::Explorer => Context::Explorer,
                 Focus::Terminal => Context::Terminal,
             }
@@ -243,7 +258,14 @@ impl App {
         let action = match event {
             Event::Key(key) if key.kind != KeyEventKind::Release => {
                 self.status.clear();
-                self.keymap.resolve(self.context(), key)
+                match self.palette.as_ref().is_some_and(|p| p.capture.is_some()) {
+                    // The key itself is wanted, whatever it usually does.
+                    true => {
+                        self.capture_key(key);
+                        None
+                    }
+                    false => self.keymap.resolve(self.context(), key),
+                }
             }
             Event::Paste(text) => {
                 self.status.clear();
@@ -258,6 +280,7 @@ impl App {
         };
         if let Some(action) = action {
             self.dispatch(action);
+            self.settle_vim();
         }
         if self.view.follow {
             self.reveal();
