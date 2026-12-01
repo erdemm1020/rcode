@@ -22,7 +22,11 @@ fn start(file: &str, content: &str) -> (App, Receiver<Message>) {
     static NEXT: AtomicUsize = AtomicUsize::new(0);
     let path = tmp(&format!("{}-{file}", NEXT.fetch_add(1, Ordering::Relaxed))).join(file);
     fs::write(&path, content).unwrap();
-    let mut app = App::new(Config::default(), Clipboard::internal());
+    // The tests run inside a repository: its branch would take room in the
+    // status line, sooner or later.
+    let mut config = Config::default();
+    config.git.enabled = false;
+    let mut app = App::new(config, Clipboard::internal());
     let (sender, receiver) = channel();
     app.attach(sender);
     app.open_args(&[FileArg { path, line: None, column: None }]);

@@ -34,7 +34,10 @@ fn folder() -> PathBuf {
     rcode::workspace::identity(&dir)
 }
 
-fn start_with(content: &str, mut options: Options, config: Config) -> Setup {
+fn start_with(content: &str, mut options: Options, mut config: Config) -> Setup {
+    // The tests run inside a repository: its branch would take room in the
+    // status line, sooner or later.
+    config.git.enabled = false;
     let dir = folder();
     let (file, other) = (dir.join("main.py"), dir.join("other.py"));
     fs::write(&file, content).unwrap();
