@@ -3,6 +3,8 @@ grammar = "rust"
 extensions = ["rs"]
 language_id = "rust"
 roots = ["Cargo.toml"]
+line_comment = "//"
+# Pas d'apostrophe : elle marque aussi les durées de vie.
 
 [server]
 command = "rust-analyzer"

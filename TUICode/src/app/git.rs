@@ -93,7 +93,7 @@ impl App {
         }
         let git = &mut self.git;
         for (id, doc) in self.workspace.documents_mut() {
-            let Some(path) = doc.path() else { continue };
+            let Some(path) = doc.path().filter(|_| !doc.is_image()) else { continue };
             if doc.rope().len_bytes() > MAX_BYTES {
                 continue;
             }

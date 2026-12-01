@@ -98,6 +98,7 @@ impl App {
         let resized = shape(&screen) != shape(&self.view.screen);
         let lists = screen.explorer != self.view.screen.explorer
             || screen.palette_list != self.view.screen.palette_list;
+        self.arrange_pictures(&screen);
         self.view.screen = screen;
         let area = self.view.screen.terminal;
         if area.width > 0 && area.height > 0 {

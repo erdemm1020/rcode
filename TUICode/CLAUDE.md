@@ -4,7 +4,7 @@
 
 ## État
 
-Phases 1 à 6 terminées, en attente de la demande de phase 7.
+Phases 1 à 7 terminées, en attente de la demande de phase 8.
 
 ## Architecture
 
@@ -17,7 +17,7 @@ saisie / LSP / PTY / Git / recherche  (threads)
 
 - Pas de tokio : `std::thread` + `std::sync::mpsc`. Aucun travail bloquant sur le thread principal.
   Messages : `app::Message`. Threads : lecture du terminal,
-  analyse syntaxique, recherche, Git, trois par serveur de langage et trois par terminal
+  analyse syntaxique, recherche, Git, images, trois par serveur de langage et trois par terminal
   (écriture, lecture, attente). La boucle appelle `App::tick` chaque seconde.
   Sans `App::attach` rien n'est analysé ; sans `App::set_connector` aucun serveur ne démarre.
 - Toute commande est une `Action`. Clavier, souris et palette passent par le même dispatch.
@@ -42,6 +42,12 @@ saisie / LSP / PTY / Git / recherche  (threads)
   sinon signalé une fois.
 - Redimensionnement : les divisions gardent des poids, les glissements passent par
   `Workspace::resize_border`.
+- Saisie : `Document::type_char` (à la main) ferme les paires ; `insert_text` (collage) jamais.
+  Règles par langage : `pairs`, `indent_after`, `line_comment`.
+- Image : document en lecture seule, texte vide, **jamais écrit**. Le terminal n'est interrogé
+  qu'à la première image, thread de saisie en pause (`tui::Gate`).
+- Ne jamais appeler `Terminal::clear` ni `cursor::position` : la réponse du terminal serait lue
+  par le thread de saisie (plantage). Effacer avec `Clear` puis `swap_buffers`.
 - Aucune couleur en dur dans `ui` (sauf les icônes) : tout vient de `Theme`.
 - `ui` calcule la géométrie, la rend à `App::set_screen` (défilement, souris), puis dessine.
 - Focus : palette > saisie > complétion > éditeur, explorateur ou terminal (`Focus`). Chacun a
@@ -65,11 +71,12 @@ src/
   icons.rs        icônes Nerd Font et repli texte
   fonts.rs        --install-font
   theme.rs        chargement des thèmes
-  text/           document, édition, mouvements, historique, recherche, fichiers, colonnes
+  text/           document, édition, mouvements, historique, recherche, fichiers, colonnes,
+                  smart (fermeture automatique, indentation)
   app/            état (mod), dispatch, editor, files, filetree, find, prompt, palette,
                   view (géométrie, défilement), mouse, tui, syntax (synchronisation, messages),
                   code (requêtes, réponses, diagnostics), completion, navigate, rename, terminal,
-                  search, git, resize, watch (fichiers changés sur le disque)
+                  search, git, resize, watch (fichiers changés sur le disque), pictures
   ui/             editor, tabs, explorer, palette, completion, terminal, bars (état, saisie)
   workspace/      modèle sans état d'interface : documents, panneaux, onglets (mod, close),
                   layout (arbre des divisions), explorer, fsops, palette (commandes)
@@ -79,7 +86,7 @@ src/
   terminal/       pty (threads), screen (vt100, historique, sélection), input (octets), panel
   project/        files (parcours, classement), grep, worker
   git/            diff (Myers), repo (commande git), worker
-  image/          décodage, affichage                    P7
+  images/         décodage, détection du protocole, worker
   vim/            mode Vim                               P8
 languages/*.toml  un fichier par langage : grammaire, indentation, racines, serveur
 themes/*.toml     one-dark, one-light, terminal
@@ -102,7 +109,7 @@ config.example.toml  doit rester égal aux valeurs par défaut (testé)
 | Terminal | portable-pty + vt100 |
 | Recherche | ignore ; recherche de texte et classement maison |
 | Git | commande `git` en sous-processus |
-| Images | image + ratatui-image |
+| Images | image + ratatui-image 11 (sans chafa) |
 | Police | `curl` + `tar` du système |
 
 Toute autre dépendance doit être justifiée. Dépendance ajoutée à la phase qui l'utilise.
@@ -116,6 +123,10 @@ Toute autre dépendance doit être justifiée. Dépendance ajoutée à la phase 
   peut faire exécuter des commandes par `git` (filtres de sa configuration) :
   `[git] enabled = false`.
 - Les tailles réglées à la souris ne sont pas conservées d'une session à l'autre.
+- Images : réduites au besoin, jamais agrandies ; GIF : première image ; ni zoom ni SVG.
+- Un terminal qui ne répond pas à la question sur les images fait perdre une frappe
+  (`[images] protocol = "halfblocks"` l'évite).
+- Indentation automatique par caractères, sans analyse : rien pour `return` en Python, etc.
 - Terminal : historique de 5000 lignes ; pas de recherche, pas de liens. Les demandes de copie
   des programmes (OSC 52) sont ignorées.
 - Détection d'une commande en cours (confirmation avant fermeture) : Unix seulement.
@@ -139,7 +150,8 @@ Toute autre dépendance doit être justifiée. Dépendance ajoutée à la phase 
 - Recherche et « tout remplacer » synchrones (10 Mo : ~60 ms et ~150 ms).
 - Une ligne unique de 10 Mo : ~90 ms par déplacement en fin de ligne.
 - Pas de retour à la ligne automatique, pas de regex.
-- Non vérifié : Linux, Windows (un collage envoyé comme frappes y doublerait l'indentation).
+- Non vérifié : Linux, Windows. Sous Windows un collage envoyé comme frappes serait déformé
+  par l'indentation et la fermeture automatiques (`auto_indent`, `auto_close`).
 - Certains raccourcis (Ctrl+Maj+lettre) exigent le protocole clavier Kitty : prévoir un repli (ex. F1 = palette). Cmd (macOS) n'est pas transmis par la plupart des terminaux.
 
 ## Conventions
@@ -175,5 +187,5 @@ cargo install --path .        # installe `rcode` dans ~/.cargo/bin
 - [x] P4 LSP
 - [x] P5 Terminal intégré
 - [x] P6 Recherche projet, Git ; rechargement automatique, redimensionnement
-- [ ] P7 Images
+- [x] P7 Images ; fermeture et indentation automatiques
 - [ ] P8 Mode Vim, écran de réglages, optimisation (< 100 ms, fichier 10 Mo)

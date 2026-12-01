@@ -1,12 +1,15 @@
 //! Real terminal setup and event loop.
 use super::{App, Message};
-use crate::ui;
+use crate::{images, ui};
 use ratatui::crossterm::event::{
     self, DisableBracketedPaste, DisableMouseCapture, EnableBracketedPaste, EnableMouseCapture,
     KeyboardEnhancementFlags, PopKeyboardEnhancementFlags, PushKeyboardEnhancementFlags,
 };
 use ratatui::crossterm::execute;
+use ratatui::crossterm::terminal::{Clear, ClearType};
 use std::io::{self, stdout};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Sender, channel};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -56,11 +59,25 @@ pub fn run(mut app: App) -> io::Result<()> {
 
     let (sender, messages) = channel();
     app.attach(sender.clone());
-    thread::spawn(move || read_input(sender));
+    let gate = Arc::new(Gate::default());
+    let reader = gate.clone();
+    thread::spawn(move || read_input(sender, &reader));
 
     let mut ticked = Instant::now();
     while !app.should_quit() {
         terminal.draw(|frame| ui::draw(frame, &mut app))?;
+        // Only the first picture is worth questioning the terminal.
+        if app.needs_picker() {
+            let setting = app.config().images.protocol.clone();
+            app.set_picker(gate.alone(|| images::detect(&setting)));
+        }
+        if app.take_redraw() {
+            // Not `Terminal::clear`: it asks the terminal where the cursor is, and
+            // the answer would be taken by the input thread.
+            execute!(stdout(), Clear(ClearType::All))?;
+            terminal.swap_buffers();
+            continue;
+        }
         if ticked.elapsed() >= TICK {
             ticked = Instant::now();
             if app.tick() {
@@ -93,13 +110,46 @@ pub fn run(mut app: App) -> io::Result<()> {
     Ok(())
 }
 
+/// How long the input thread waits for an event before checking the gate.
+const PATIENCE: Duration = Duration::from_millis(50);
+
+/// Lets the main thread read the terminal by itself for a moment.
+#[derive(Default)]
+struct Gate {
+    closed: AtomicBool,
+    /// The input thread has seen the gate closed.
+    waiting: AtomicBool,
+}
+
+impl Gate {
+    /// Runs `task` while the input thread reads nothing.
+    fn alone<T>(&self, task: impl FnOnce() -> T) -> T {
+        self.waiting.store(false, Ordering::SeqCst);
+        self.closed.store(true, Ordering::SeqCst);
+        let asked = Instant::now();
+        while !self.waiting.load(Ordering::SeqCst) && asked.elapsed() < 10 * PATIENCE {
+            thread::sleep(Duration::from_millis(1));
+        }
+        let result = task();
+        self.closed.store(false, Ordering::SeqCst);
+        result
+    }
+}
+
 /// Forwards terminal events; the thread ends with the program.
-fn read_input(messages: Sender<Message>) {
+fn read_input(messages: Sender<Message>, gate: &Gate) {
     loop {
-        let message = match event::read() {
-            Ok(event) => Message::Input(event),
-            Err(e) => Message::InputClosed(e),
-        };
+        if gate.closed.load(Ordering::SeqCst) {
+            gate.waiting.store(true, Ordering::SeqCst);
+            thread::sleep(Duration::from_millis(1));
+            continue;
+        }
+        let message =
+            match event::poll(PATIENCE).and_then(|ready| ready.then(event::read).transpose()) {
+                Ok(Some(event)) => Message::Input(event),
+                Ok(None) => continue,
+                Err(e) => Message::InputClosed(e),
+            };
         let closed = matches!(message, Message::InputClosed(_));
         if messages.send(message).is_err() || closed {
             return;

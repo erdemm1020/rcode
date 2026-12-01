@@ -323,3 +323,33 @@ fn files_changed_elsewhere_are_reloaded_unless_modified() {
     assert_eq!(app.doc().text(), "a changed\n", "a deleted file stays open");
     assert!(app.status().contains("supprimé"), "{}", app.status());
 }
+
+#[test]
+fn typing_in_a_code_file_closes_brackets_and_indents() {
+    let dir = tmp("smart");
+    let (rust, yaml) = (dir.join("a.rs"), dir.join("b.yml"));
+    let mut app = app();
+    open(&mut app, &rust, None);
+    typed(&mut app, "fn main() {");
+    enter(&mut app);
+    typed(&mut app, "x();");
+    assert_eq!(app.doc().text(), "fn main() {\n    x();\n}");
+    // Pasted text is taken as it is.
+    open(&mut app, &yaml, None);
+    app.handle(Event::Paste("(".into()));
+    enter(&mut app);
+    typed(&mut app, "a:");
+    enter(&mut app);
+    assert_eq!(app.doc().text(), "(\na:\n  ");
+}
+
+#[test]
+fn smart_editing_can_be_disabled() {
+    let mut config = Config::default();
+    config.editor.auto_close = false;
+    config.editor.auto_indent = false;
+    let mut app = App::new(config, Clipboard::internal());
+    typed(&mut app, "{");
+    enter(&mut app);
+    assert_eq!(app.doc().text(), "{\n");
+}

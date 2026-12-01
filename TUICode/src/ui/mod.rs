@@ -3,6 +3,7 @@ mod bars;
 mod completion;
 mod editor;
 mod explorer;
+mod image;
 mod palette;
 mod tabs;
 mod terminal;
@@ -29,7 +30,10 @@ fn panes(app: &App, area: Rect) -> (Vec<PaneArea>, Vec<Border>) {
             let doc = app.workspace().document(pane.views[pane.active].doc);
             let tabs = Rect { height: area.height.min(1), ..area };
             let text = Rect { y: area.y + tabs.height, height: area.height - tabs.height, ..area };
-            let gutter = gutter(app, doc.rope().len_lines(), text.width);
+            let gutter = match doc.is_image() {
+                true => 0,
+                false => gutter(app, doc.rope().len_lines(), text.width),
+            };
             let hits = tabs::layout(app, pane, tabs);
             Some(PaneArea { pane: id, tabs, text, gutter, hits })
         })
@@ -116,7 +120,14 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
     for area in &pane_areas {
         let focused = area.pane == app.workspace().active_pane();
         tabs::draw(frame.buffer_mut(), app, area, focused);
-        let position = editor::draw(frame.buffer_mut(), app, area, focused);
+        let shown = app.workspace().pane_by_id(area.pane).map(|p| p.views[p.active].doc);
+        let position = match shown.filter(|&d| app.workspace().document(d).is_image()) {
+            Some(doc) => {
+                image::draw(frame.buffer_mut(), app, area, doc);
+                None
+            }
+            None => editor::draw(frame.buffer_mut(), app, area, focused),
+        };
         if focused && !app.explorer_focused() && !app.terminal_focused() {
             cursor = position;
         }

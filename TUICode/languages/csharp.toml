@@ -2,6 +2,8 @@ name = "C#"
 grammar = "csharp"
 extensions = ["cs", "csx"]
 language_id = "csharp"
+line_comment = "//"
+pairs = ["()", "[]", "{}", '""', "''"]
 
 [server]
 command = "csharp-ls"

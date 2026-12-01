@@ -2,6 +2,7 @@ use super::history::{History, Sel};
 use super::io::Stamp;
 use super::layout;
 use super::log::{EditLog, TextEdit};
+use super::smart::Rules;
 use ropey::Rope;
 use std::collections::HashMap;
 use std::{ops::Range, path::Path, path::PathBuf};
@@ -47,6 +48,12 @@ pub struct Document {
     title: Option<String>,
     /// A generated text, which cannot be edited.
     pub(super) read_only: bool,
+    /// The file is a picture: its text stays empty and is never written.
+    pub(super) image: bool,
+    /// Positions of the closing characters the editor added.
+    pub(super) added: Vec<usize>,
+    /// How typing is helped, according to the language.
+    pub rules: Rules,
     pub tab_width: usize,
     pub insert_spaces: bool,
     /// Lines moved by PageUp / PageDown.
@@ -74,6 +81,9 @@ impl Document {
             saves: 0,
             title: None,
             read_only: false,
+            image: false,
+            added: Vec::new(),
+            rules: Rules::default(),
             tab_width: 4,
             insert_spaces: true,
             page: 20,
@@ -85,6 +95,18 @@ impl Document {
         let mut doc = Self::new(text);
         (doc.title, doc.read_only) = (Some(title.to_string()), true);
         doc
+    }
+
+    /// A tab showing a picture.
+    pub fn picture(path: &Path) -> Self {
+        let mut doc = Self::new("");
+        (doc.path, doc.read_only, doc.image) = (Some(path.to_path_buf()), true, true);
+        doc.disk = doc.disk_stamp();
+        doc
+    }
+
+    pub fn is_image(&self) -> bool {
+        self.image
     }
 
     pub fn title(&self) -> Option<&str> {
@@ -181,6 +203,11 @@ impl Document {
         }
         self.goal_col = None;
         self.history.break_group();
+        if !self.added.is_empty() {
+            let line = self.line_of(self.head);
+            let rope = &self.rope;
+            self.added.retain(|&p| p < rope.len_chars() && rope.char_to_line(p) == line);
+        }
     }
 
     pub fn line_of(&self, pos: usize) -> usize {

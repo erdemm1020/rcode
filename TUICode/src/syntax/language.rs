@@ -1,5 +1,6 @@
 //! One TOML file per language: built in, adjustable by the user.
 use super::Grammar;
+use crate::text::Rules;
 use serde::Deserialize;
 use std::fs;
 use std::path::Path;
@@ -39,6 +40,14 @@ pub struct Language {
     #[serde(default)]
     pub roots: Vec<String>,
     pub server: Option<Server>,
+    /// What starts a comment running to the end of the line.
+    pub line_comment: Option<String>,
+    /// Characters closed automatically, as pairs such as `"()"`.
+    #[serde(default = "pairs")]
+    pub pairs: Vec<String>,
+    /// A line ending with one of these indents the next.
+    #[serde(default = "brackets")]
+    pub indent_after: String,
 }
 
 /// How to start the language server.
@@ -48,6 +57,28 @@ pub struct Server {
     pub command: String,
     #[serde(default)]
     pub args: Vec<String>,
+}
+
+impl Language {
+    /// Typing habits for files without a language.
+    pub fn plain_rules() -> Rules {
+        let pairs = pairs();
+        let pairs: Vec<&str> = pairs.iter().map(String::as_str).collect();
+        Rules::new(&pairs, &brackets(), None)
+    }
+
+    pub fn rules(&self) -> Rules {
+        let pairs: Vec<&str> = self.pairs.iter().map(String::as_str).collect();
+        Rules::new(&pairs, &self.indent_after, self.line_comment.as_deref())
+    }
+}
+
+fn pairs() -> Vec<String> {
+    ["()", "[]", "{}", "\"\""].map(String::from).to_vec()
+}
+
+fn brackets() -> String {
+    "{([".into()
 }
 
 fn enabled() -> bool {

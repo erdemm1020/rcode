@@ -5,6 +5,9 @@ filenames = [".clang-format"]
 tab_width = 2
 insert_spaces = true
 language_id = "yaml"
+line_comment = "#"
+pairs = ["()", "[]", "{}", '""', "''"]
+indent_after = "{[:"
 
 [server]
 command = "yaml-language-server"

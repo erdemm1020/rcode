@@ -10,6 +10,7 @@ mod git;
 mod mouse;
 mod navigate;
 mod palette;
+mod pictures;
 mod prompt;
 mod rename;
 mod resize;
@@ -23,6 +24,7 @@ mod watch;
 pub use code::Problem;
 pub use completion::Completion;
 pub use palette::{Item, Mode as PaletteMode, Palette, Target};
+pub use pictures::Picture;
 pub use prompt::{Field, Pending, Prompt, PromptKind};
 pub use syntax::Message;
 pub use view::{PaneArea, Screen, TabHit};
@@ -66,6 +68,7 @@ pub struct App {
     warned: HashMap<DocId, Option<Stamp>>,
     searcher: Searcher,
     git: git::Git,
+    pictures: pictures::Pictures,
     /// Where background threads report; set by `attach`.
     messages: Option<Sender<Message>>,
     prompt: Option<Prompt>,
@@ -102,6 +105,7 @@ impl App {
             warned: HashMap::new(),
             searcher: Searcher::default(),
             git: Default::default(),
+            pictures: Default::default(),
             config,
             keymap,
             workspace,

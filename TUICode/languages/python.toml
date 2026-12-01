@@ -5,6 +5,9 @@ tab_width = 4
 insert_spaces = true
 language_id = "python"
 roots = ["pyproject.toml", "setup.py", "requirements.txt"]
+line_comment = "#"
+pairs = ["()", "[]", "{}", '""', "''"]
+indent_after = "{([:"
 
 [server]
 command = "pyright-langserver"

@@ -7,8 +7,10 @@ pub mod layout;
 mod log;
 mod movement;
 pub mod search;
+mod smart;
 
 pub use document::{Document, LineEnding};
 pub use io::Stamp;
 pub use log::TextEdit;
 pub use movement::{Motion, is_identifier};
+pub use smart::Rules;

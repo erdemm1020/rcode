@@ -2,7 +2,7 @@
 use super::App;
 use crate::lsp::{Incoming, Snapshot};
 use crate::project::Reply;
-use crate::syntax::{Highlighter, Parsed, Registry};
+use crate::syntax::{Highlighter, Language, Parsed, Registry};
 use crate::terminal::Signal;
 use crate::theme::Theme;
 use ratatui::crossterm::event::Event;
@@ -17,6 +17,7 @@ pub enum Message {
     Parsed(Box<Parsed>),
     Server(Incoming),
     Search(Reply),
+    Picture(Box<crate::images::Reply>),
     Git(Box<crate::git::Reply>),
     /// From the terminal with this number.
     Terminal(usize, Signal),
@@ -29,6 +30,10 @@ impl App {
         let answered = messages.clone();
         self.git.worker.start(move |reply| {
             let _ = answered.send(Message::Git(Box::new(reply)));
+        });
+        let pictured = messages.clone();
+        self.pictures.worker.start(move |reply| {
+            let _ = pictured.send(Message::Picture(Box::new(reply)));
         });
         let found = messages.clone();
         self.searcher.start(move |reply| {
@@ -66,6 +71,7 @@ impl App {
             }
             Message::Terminal(id, signal) => self.terminal_signal(id, signal),
             Message::Search(reply) => self.search_reply(reply),
+            Message::Picture(reply) => self.picture_reply(*reply),
             Message::Git(reply) => {
                 self.git_reply(*reply);
                 if self.view.follow {
@@ -113,6 +119,10 @@ impl App {
             let edits = doc.take_edits();
             let language = doc.path().and_then(|p| self.languages.detect(p));
             if self.highlighter.sync(id, language, doc.rope(), edits.as_deref()) {
+                let mut rules = language.map_or_else(Language::plain_rules, Language::rules);
+                rules.auto_close = editor.auto_close;
+                rules.auto_indent = editor.auto_indent;
+                doc.rules = rules;
                 doc.tab_width = language.and_then(|l| l.tab_width).unwrap_or(editor.tab_width);
                 doc.insert_spaces =
                     language.and_then(|l| l.insert_spaces).unwrap_or(editor.insert_spaces);

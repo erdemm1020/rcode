@@ -11,12 +11,26 @@ pub struct Config {
     pub explorer: Explorer,
     pub lsp: Lsp,
     pub git: Git,
+    pub images: Images,
     pub terminal: Terminal,
     /// `"ctrl+s" = "save"`; the action `"none"` removes a binding.
     pub keys: BTreeMap<String, String>,
     pub prompt_keys: BTreeMap<String, String>,
     pub explorer_keys: BTreeMap<String, String>,
     pub terminal_keys: BTreeMap<String, String>,
+}
+
+#[derive(Deserialize, Clone, PartialEq, Debug)]
+#[serde(default, deny_unknown_fields)]
+pub struct Images {
+    /// `auto`, `kitty`, `iterm2`, `sixel`, `halfblocks` or `off`.
+    pub protocol: String,
+}
+
+impl Default for Images {
+    fn default() -> Self {
+        Self { protocol: "auto".into() }
+    }
 }
 
 #[derive(Deserialize, Clone, PartialEq, Debug)]
@@ -97,11 +111,22 @@ pub struct Editor {
     pub insert_spaces: bool,
     pub line_numbers: bool,
     pub mouse: bool,
+    /// Add the closing bracket or quote while typing.
+    pub auto_close: bool,
+    /// Indent after an opening bracket, and align closing ones.
+    pub auto_indent: bool,
 }
 
 impl Default for Editor {
     fn default() -> Self {
-        Self { tab_width: 4, insert_spaces: true, line_numbers: true, mouse: true }
+        Self {
+            tab_width: 4,
+            insert_spaces: true,
+            line_numbers: true,
+            mouse: true,
+            auto_close: true,
+            auto_indent: true,
+        }
     }
 }
 
@@ -122,6 +147,10 @@ impl Config {
         }
         if !(3..=100).contains(&config.terminal.height) {
             return Err("terminal.height doit être entre 3 et 100".into());
+        }
+        let protocols = ["auto", "kitty", "iterm2", "sixel", "halfblocks", "off"];
+        if !protocols.contains(&config.images.protocol.as_str()) {
+            return Err(format!("images.protocol doit valoir : {}", protocols.join(", ")));
         }
         Ok(config)
     }

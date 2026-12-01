@@ -4,6 +4,8 @@ extensions = ["js", "mjs", "cjs", "jsx"]
 tab_width = 2
 language_id = "javascript"
 roots = ["package.json", "jsconfig.json", "tsconfig.json"]
+line_comment = "//"
+pairs = ["()", "[]", "{}", '""', "''", "``"]
 
 [server]
 command = "typescript-language-server"

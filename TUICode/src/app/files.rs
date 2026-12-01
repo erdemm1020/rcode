@@ -2,6 +2,7 @@
 use super::Focus;
 use super::{App, Pending, PromptKind};
 use crate::cli::FileArg;
+use crate::images::is_image;
 use crate::text::Document;
 use std::path::{Path, PathBuf};
 
@@ -49,6 +50,12 @@ impl App {
         }
         if let Some(doc) = self.workspace.find(path) {
             self.workspace.show(doc);
+        } else if is_image(path) {
+            if !path.is_file() {
+                self.notify(&format!("Image introuvable : {}", path.display()));
+                return false;
+            }
+            self.workspace.open(Document::picture(path));
         } else {
             match Document::open(path) {
                 Ok(doc) => self.workspace.open(doc),

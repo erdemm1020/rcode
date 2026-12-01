@@ -35,7 +35,7 @@ impl App {
         match action {
             Move(m) => doc.move_cursor(m, false),
             Select(m) => doc.move_cursor(m, true),
-            InsertChar(c) => doc.insert_char(c),
+            InsertChar(c) => doc.type_char(c),
             InsertText(text) => doc.insert_text(&text),
             Newline => doc.newline(),
             Backspace => doc.backspace(),

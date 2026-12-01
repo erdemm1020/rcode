@@ -4,6 +4,8 @@ extensions = ["cpp", "cc", "cxx", "hpp", "hh", "hxx", "h"]
 # ".h" est ici : la grammaire C++ lit aussi les en-têtes C.
 language_id = "cpp"
 roots = ["compile_commands.json", "compile_flags.txt", ".clangd", "CMakeLists.txt", "Makefile"]
+line_comment = "//"
+pairs = ["()", "[]", "{}", '""', "''"]
 
 [server]
 command = "clangd"

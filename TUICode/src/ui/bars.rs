@@ -50,6 +50,16 @@ pub fn status(frame: &mut Frame, app: &App, area: Rect) {
     });
     let right = format!("{branch} Lg {}, Col {}  {ending}  UTF-8 {language}", line + 1, col + 1);
 
+    // A picture has no lines: show its size and format.
+    let right = match doc.is_image() {
+        true => {
+            let pixels = app.picture_pixels(id);
+            let size = pixels.map_or(String::new(), |(w, h)| format!("{w}×{h}  "));
+            let format = doc.path().and_then(|p| p.extension()).unwrap_or_default();
+            format!("{branch} {size}{} ", format.to_string_lossy().to_uppercase())
+        }
+        false => right,
+    };
     frame.render_widget(Paragraph::new(clean(&left)).style(theme.status), area);
     let width = (right.width() as u16).min(area.width);
     let corner = Rect { x: area.right() - width, width, ..area };

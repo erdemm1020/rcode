@@ -3,6 +3,8 @@ grammar = "c"
 extensions = ["c"]
 language_id = "c"
 roots = ["compile_commands.json", "compile_flags.txt", ".clangd", "CMakeLists.txt", "Makefile"]
+line_comment = "//"
+pairs = ["()", "[]", "{}", '""', "''"]
 
 [server]
 command = "clangd"

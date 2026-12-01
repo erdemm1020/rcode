@@ -32,6 +32,7 @@ impl App {
                 self.code_action(action);
             }
             Save => self.save(),
+            SaveAs if self.doc().is_image() => self.notify("Une image ne s'enregistre pas"),
             SaveAs => self.ask(PromptKind::SaveAs),
             Open => self.ask(PromptKind::Open),
             Quit => self.request_quit(),

@@ -4,6 +4,8 @@ extensions = ["tsx"]
 tab_width = 2
 language_id = "typescriptreact"
 roots = ["package.json", "tsconfig.json"]
+line_comment = "//"
+pairs = ["()", "[]", "{}", '""', "''", "``"]
 
 [server]
 command = "typescript-language-server"

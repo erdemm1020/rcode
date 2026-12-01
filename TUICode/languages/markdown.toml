@@ -3,6 +3,8 @@ grammar = "markdown"
 extensions = ["md", "markdown"]
 syntax_errors = false
 language_id = "markdown"
+pairs = ["()", "[]", "{}", "``"]
+indent_after = ""
 
 [server]
 command = "marksman"

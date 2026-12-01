@@ -13,6 +13,13 @@ impl Document {
         self.log.finish(&self.rope, edit, text);
         self.revision += 1;
         let inserted = text.chars().count();
+        // Added closing characters move with the text, or vanish with it.
+        self.added.retain(|&p| p < start || p >= end);
+        for pos in &mut self.added {
+            if *pos >= end {
+                *pos = *pos - (end - start) + inserted;
+            }
+        }
         for (anchor, head) in self.marks.values_mut() {
             for pos in [anchor, head] {
                 if *pos > start {
@@ -25,7 +32,7 @@ impl Document {
         }
     }
 
-    fn apply(&mut self, range: Range<usize>, text: &str) -> Change {
+    pub(super) fn apply(&mut self, range: Range<usize>, text: &str) -> Change {
         let at = range.start;
         let removed = self.rope.slice(range.clone()).to_string();
         self.mutate(range, text);
@@ -33,7 +40,7 @@ impl Document {
     }
 
     /// Records already applied changes and places the selection at `after`.
-    fn commit(&mut self, kind: Kind, changes: Vec<Change>, after: (usize, usize)) {
+    pub(super) fn commit(&mut self, kind: Kind, changes: Vec<Change>, after: (usize, usize)) {
         if changes.is_empty() {
             return;
         }
@@ -76,22 +83,12 @@ impl Document {
         self.splice(self.target(), &text, Kind::Other);
     }
 
-    pub fn newline(&mut self) {
-        let range = self.target();
-        let start = self.line_start(self.line_of(range.start));
-        let indent: String = self
-            .rope
-            .slice(start..range.start)
-            .chars()
-            .take_while(|&c| c == ' ' || c == '\t')
-            .collect();
-        let text = format!("{}{indent}", self.line_ending.as_str());
-        self.splice(range, &text, Kind::Other);
-    }
-
     pub fn backspace(&mut self) {
         match self.selection() {
             Some(r) => self.splice(r, "", Kind::Other),
+            None if self.in_added_pair() => {
+                self.splice(self.head - 1..self.head + 1, "", Kind::Deleting);
+            }
             None => self.splice(self.prev_boundary(self.head)..self.head, "", Kind::Deleting),
         }
     }

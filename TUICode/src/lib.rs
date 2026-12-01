@@ -6,6 +6,7 @@ pub mod config;
 pub mod fonts;
 pub mod git;
 pub mod icons;
+pub mod images;
 pub mod keymap;
 pub mod lsp;
 pub mod project;

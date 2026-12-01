@@ -59,6 +59,12 @@ impl Document {
     pub fn reload(&mut self) -> io::Result<bool> {
         let path = self.path.clone().ok_or_else(|| invalid("aucun nom de fichier"))?;
         let metadata = fs::metadata(&path)?;
+        if self.image {
+            // Only note that there is something new to decode.
+            self.disk = self.disk_stamp();
+            self.revision += 1;
+            return Ok(true);
+        }
         let recent = metadata.modified().ok().and_then(|m| m.elapsed().ok());
         if metadata.len() == 0 && self.rope.len_chars() > 0 && recent.is_some_and(|a| a < SETTLING)
         {
@@ -75,6 +81,9 @@ impl Document {
     }
 
     pub fn save(&mut self) -> io::Result<()> {
+        if self.image {
+            return Err(invalid("une image ne s'enregistre pas"));
+        }
         let path = self.path.clone().ok_or_else(|| invalid("aucun nom de fichier"))?;
         self.write_atomic(&resolve_link(&path))?;
         self.disk = stamp(&path);

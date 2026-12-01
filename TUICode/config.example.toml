@@ -6,6 +6,8 @@ tab_width = 4          # 1 à 16
 insert_spaces = true   # false : la touche Tab insère une tabulation
 line_numbers = true
 mouse = true           # false : la souris reste gérée par le terminal
+auto_close = true      # ferme parenthèses, accolades, crochets et guillemets
+auto_indent = true     # indente après une accolade, aligne celle qui ferme
 
 [ui]
 icons = true           # icônes Nerd Font (voir `rcode --install-font`)
@@ -21,6 +23,9 @@ auto_complete = true   # false : complétion sur Ctrl+Espace seulement
 
 [git]
 enabled = true         # branche, fichiers et lignes modifiés, diff
+
+[images]
+protocol = "auto"      # auto, kitty, iterm2, sixel, halfblocks ou off
 
 [terminal]
 height = 12            # lignes du panneau, barre d'onglets comprise
