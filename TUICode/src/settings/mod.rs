@@ -119,6 +119,8 @@ pub const SETTINGS: &[Setting] = &[
     switch!("Éditeur : indenter avec des espaces", editor, insert_spaces),
     switch!("Éditeur : indentation automatique", editor, auto_indent),
     switch!("Éditeur : fermeture automatique", editor, auto_close),
+    switch!("Éditeur : enregistrement automatique", editor, autosave),
+    number!("Éditeur : délai avant enregistrement (s)", editor, autosave_delay, u32, 1..60, 1),
     switch!("Éditeur : numéros de ligne", editor, line_numbers),
     switch!("Éditeur : souris", editor, mouse),
     switch!("Explorateur : fichiers cachés", explorer, show_hidden),

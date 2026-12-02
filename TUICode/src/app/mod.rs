@@ -1,4 +1,5 @@
 //! Application state. Every input becomes an `Action`, executed here.
+mod autosave;
 mod code;
 mod completion;
 mod dispatch;
@@ -70,6 +71,8 @@ pub struct App {
     terminal_height: u16,
     /// Disk versions already reported to the user, per document.
     warned: HashMap<DocId, Option<Stamp>>,
+    /// How long each document has been left alone, for automatic saving.
+    idle: HashMap<DocId, autosave::Idle>,
     searcher: Searcher,
     git: git::Git,
     pictures: pictures::Pictures,
@@ -111,6 +114,7 @@ impl App {
             explorer_width,
             terminal_height,
             warned: HashMap::new(),
+            idle: HashMap::new(),
             searcher: Searcher::default(),
             git: Default::default(),
             pictures: Default::default(),

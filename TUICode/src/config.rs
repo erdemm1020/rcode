@@ -117,6 +117,10 @@ pub struct Editor {
     pub auto_close: bool,
     /// Indent after an opening bracket, and align closing ones.
     pub auto_indent: bool,
+    /// Save documents by themselves after a pause in typing.
+    pub autosave: bool,
+    /// Seconds without typing before an automatic save.
+    pub autosave_delay: u32,
     /// `classic` or `vim`.
     pub controls: String,
 }
@@ -130,6 +134,8 @@ impl Default for Editor {
             mouse: true,
             auto_close: true,
             auto_indent: true,
+            autosave: false,
+            autosave_delay: 2,
             controls: "classic".into(),
         }
     }
@@ -146,6 +152,9 @@ impl Config {
         })?;
         if !(1..=16).contains(&config.editor.tab_width) {
             return Err("tab_width doit être entre 1 et 16".into());
+        }
+        if !(1..=60).contains(&config.editor.autosave_delay) {
+            return Err("editor.autosave_delay doit être entre 1 et 60".into());
         }
         if !(10..=100).contains(&config.explorer.width) {
             return Err("explorer.width doit être entre 10 et 100".into());

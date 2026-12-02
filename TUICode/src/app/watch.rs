@@ -46,8 +46,9 @@ impl App {
         if tree {
             self.refresh_tree();
         }
+        let saved = self.autosave();
         self.tick_git();
-        let changed = tree || !reloaded.is_empty() || !warnings.is_empty();
+        let changed = tree || saved || !reloaded.is_empty() || !warnings.is_empty();
         if !reloaded.is_empty() {
             self.notify(&format!("Rechargé : {}", reloaded.join(", ")));
             self.view.follow = true;

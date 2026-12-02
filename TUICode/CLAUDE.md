@@ -43,6 +43,10 @@ saisie / LSP / PTY / Git / recherche  (threads)
   avec le texte de l'éditeur ; le diff ouvert est un document en lecture seule.
 - Un fichier changé sur le disque est rechargé s'il n'a pas de modification (annulable),
   sinon signalé une fois.
+- Enregistrement automatique (`autosave`, désactivé par défaut) : `App::tick` compte les secondes
+  sans frappe par document (`app/autosave.rs`). Jamais pour un document sans nom, en lecture
+  seule, changé sur le disque par un autre, ni pour `config.toml`. Un échec n'est pas retenté
+  avant la frappe suivante.
 - Redimensionnement : les divisions gardent des poids, les glissements passent par
   `Workspace::resize_border`.
 - Saisie : `Document::type_char` (à la main) ferme les paires ; `insert_text` (collage) jamais.

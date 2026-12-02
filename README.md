@@ -10,6 +10,7 @@
 - Serveurs de langage : complétion, erreurs, définition, références, renommage
 - Recherche de fichiers et de texte dans le projet, Git (branche, lignes modifiées, diff)
 - Images (PNG, JPEG, GIF, WebP, BMP), réglages en TOML ou à l'écran, thèmes
+- Enregistrement automatique en option : `[editor] autosave = true`, après une pause dans la frappe
 
 ## Installation
 
