@@ -43,6 +43,14 @@ saisie / LSP / PTY / Git / recherche  (threads)
   avec le texte de l'éditeur ; le diff ouvert est un document en lecture seule.
 - Un fichier changé sur le disque est rechargé s'il n'a pas de modification (annulable),
   sinon signalé une fois.
+- Suggestions (`ai/`, `app/suggest.rs`) : désactivées par défaut, car le code part chez un tiers.
+  `App::set_ai_backend` choisit qui répond (`ai::claude::complete`, via `curl` : la clé
+  `ANTHROPIC_API_KEY` et le code passent par l'entrée standard, jamais par les arguments).
+  Le thread attend la pause (`delay`), la dernière demande gagne. Une suggestion n'est valable
+  que pour le texte et le curseur demandés (`Spot`). Tab (`Indent`) l'accepte, Échap la refuse.
+  Jamais pour un fichier de `ai::allowed` refusé, une sélection, un début de ligne suivi de
+  texte, ni hors insertion en mode Vim. Paramètres du modèle : `ai::claude::request_body`
+  (pas de `thinking` désactivé hors Haiku 5, sinon l'API répond 400).
 - Enregistrement automatique (`autosave`, désactivé par défaut) : `App::tick` compte les secondes
   sans frappe par document (`app/autosave.rs`). Jamais pour un document sans nom, en lecture
   seule, changé sur le disque par un autre, ni pour `config.toml`. Un échec n'est pas retenté
@@ -85,6 +93,8 @@ src/
   icons.rs        icônes Nerd Font et repli texte
   fonts.rs        --install-font
   update.rs       --update (Homebrew ; sinon indique quoi faire)
+  ai/             suggestions : contexte et fichiers exclus (context), requête Claude et curl
+                  (claude), thread qui attend la pause (worker)
   theme.rs        chargement des thèmes
   text/           document, édition, batch, mouvements, historique, recherche, fichiers, colonnes,
                   smart (fermeture automatique, indentation)
@@ -178,6 +188,10 @@ Toute autre dépendance doit être justifiée. Dépendance ajoutée à la phase 
 - Pas de retour à la ligne automatique, pas de regex.
 - Linux : compilation, lint et tests passés dans un conteneur Debian (aarch64) ; jamais essayé
   à la main dans un vrai terminal Linux.
+- Suggestions : Claude seulement (ni Copilot ni Ollama), première ligne affichée en gris (le
+  reste, résumé par « ⏎ +n », est inséré par Tab), une requête à la fois (jusqu'à 20 s, sans
+  interruption de `curl`), pas de flux, la suggestion disparaît à la frappe suivante. Jamais
+  essayé avec une vraie clé : tests contre un faux serveur seulement.
 - Windows : testé sur GitHub seulement, jamais essayé à la main ; les tests du terminal
   intégré sont réservés à Unix. Un collage envoyé comme frappes serait déformé
   par l'indentation et la fermeture automatiques (`auto_indent`, `auto_close`).

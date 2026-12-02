@@ -244,6 +244,10 @@ impl App {
                 self.code.requests.clear();
             }
         }
+        if new.ai != old.ai {
+            self.dismiss_suggestion();
+            self.forget_suggestions();
+        }
         if new.git != old.git {
             self.git.clear();
             self.refresh_git();

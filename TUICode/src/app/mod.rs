@@ -17,6 +17,7 @@ mod rename;
 mod resize;
 mod search;
 mod settings;
+mod suggest;
 mod syntax;
 mod terminal;
 pub mod tui;
@@ -71,6 +72,8 @@ pub struct App {
     terminal_height: u16,
     /// Disk versions already reported to the user, per document.
     warned: HashMap<DocId, Option<Stamp>>,
+    /// Suggestions written by a model.
+    ai: suggest::Ai,
     /// How long each document has been left alone, for automatic saving.
     idle: HashMap<DocId, autosave::Idle>,
     searcher: Searcher,
@@ -115,6 +118,7 @@ impl App {
             terminal_height,
             warned: HashMap::new(),
             idle: HashMap::new(),
+            ai: Default::default(),
             searcher: Searcher::default(),
             git: Default::default(),
             pictures: Default::default(),
@@ -259,6 +263,8 @@ impl App {
     }
 
     pub fn handle(&mut self, event: Event) {
+        let before = (self.view().doc, self.doc().revision());
+        let typing = matches!(event, Event::Key(_) | Event::Paste(_));
         let action = match event {
             Event::Key(key) if key.kind != KeyEventKind::Release => {
                 self.status.clear();
@@ -294,5 +300,6 @@ impl App {
         }
         self.sync_documents();
         self.send_wanted();
+        self.suggest_after(before, typing);
     }
 }

@@ -9,6 +9,7 @@ search_match = { bg = "#645528" }
 status = { fg = "#abb2bf", bg = "#2f343e" }
 label = { fg = "#dce0e5", bold = true }
 hint = "#4e5666"
+ghost = { fg = "#5c6370", italic = true }
 separator = { fg = "#3e4451", bg = "#282c33" }
 tab_bar = { fg = "#6e7684", bg = "#21252b" }
 tab_shown = { fg = "#abb2bf", bg = "#282c33" }

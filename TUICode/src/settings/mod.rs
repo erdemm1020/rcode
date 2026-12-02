@@ -119,6 +119,15 @@ pub const SETTINGS: &[Setting] = &[
     switch!("Éditeur : indenter avec des espaces", editor, insert_spaces),
     switch!("Éditeur : indentation automatique", editor, auto_indent),
     switch!("Éditeur : fermeture automatique", editor, auto_close),
+    switch!("IA : suggestions en ligne (envoie le code à Claude)", ai, enabled),
+    choice!(
+        "IA : modèle Claude",
+        ai,
+        model,
+        &["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"],
+        false
+    ),
+    number!("IA : délai avant suggestion (ms)", ai, delay, u32, 0..2000, 100),
     switch!("Éditeur : enregistrement automatique", editor, autosave),
     number!("Éditeur : délai avant enregistrement (s)", editor, autosave_delay, u32, 1..60, 1),
     switch!("Éditeur : numéros de ligne", editor, line_numbers),

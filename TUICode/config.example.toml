@@ -12,6 +12,15 @@ autosave = false       # enregistre les fichiers après une pause dans la frappe
 autosave_delay = 2     # secondes sans frappe avant l'enregistrement (1 à 60)
 controls = "classic"   # classic (souris, Ctrl+S...) ou vim
 
+# Suggestions écrites par Claude, en gris après le curseur (Tab accepte, Échap refuse).
+# ATTENTION : le code autour du curseur est envoyé à Anthropic. Les fichiers qui
+# semblent contenir des secrets (.env, *.pem, ...) ne sont jamais envoyés.
+# La clé API se donne par la variable d'environnement ANTHROPIC_API_KEY.
+[ai]
+enabled = false
+model = "claude-haiku-5-5"   # rapide et économique ; claude-sonnet-5-5 ou claude-opus-5-5 : plus lents
+delay = 400                  # millisecondes sans frappe avant de demander (0 à 5000)
+
 [ui]
 icons = true           # icônes Nerd Font (voir `rcode --install-font`)
 theme = "one-dark"     # one-dark, one-light, terminal, ou un fichier de themes/

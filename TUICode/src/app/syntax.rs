@@ -21,6 +21,7 @@ pub enum Message {
     Search(Reply),
     Picture(Box<crate::images::Reply>),
     Git(Box<crate::git::Reply>),
+    Ai(crate::ai::Reply),
     /// From the terminal with this number.
     Terminal(usize, Signal),
 }
@@ -43,6 +44,7 @@ impl App {
         self.git.worker.start(move |reply| {
             let _ = answered.send(Message::Git(Box::new(reply)));
         });
+        self.start_ai(messages.clone());
         let pictured = messages.clone();
         self.pictures.worker.start(move |reply| {
             let _ = pictured.send(Message::Picture(Box::new(reply)));
@@ -84,6 +86,7 @@ impl App {
             }
             Message::Terminal(id, signal) => self.terminal_signal(id, signal),
             Message::Search(reply) => self.search_reply(reply),
+            Message::Ai(reply) => self.suggestion_reply(reply),
             Message::Picture(reply) => self.picture_reply(*reply),
             Message::Git(reply) => {
                 self.git_reply(*reply);

@@ -53,6 +53,7 @@ fn main() -> ExitCode {
     let (config, error) = config_path.as_deref().map_or_else(Default::default, Config::load);
     let mut app = App::new(config, Clipboard::system());
     app.set_connector(Box::new(rcode::lsp::spawn));
+    app.set_ai_backend(Box::new(rcode::ai::claude::complete));
     if let Some(folder) = config_path.as_deref().and_then(|p| p.parent()) {
         app.load_user_files(folder);
     }

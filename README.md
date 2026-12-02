@@ -10,6 +10,7 @@
 - Serveurs de langage : complétion, erreurs, définition, références, renommage
 - Recherche de fichiers et de texte dans le projet, Git (branche, lignes modifiées, diff)
 - Images (PNG, JPEG, GIF, WebP, BMP), réglages en TOML ou à l'écran, thèmes
+- Suggestions de code écrites par Claude, en option (voir plus bas : le code est envoyé à Anthropic)
 - Enregistrement automatique en option : `[editor] autosave = true`, après une pause dans la frappe
 
 ## Installation
@@ -93,6 +94,36 @@ Certains terminaux gardent des raccourcis pour eux. Tous se changent dans la con
 - Windows : `%APPDATA%\rcode\config.toml`
 
 [config.example.toml](TUICode/config.example.toml) liste les réglages et leurs valeurs par défaut.
+
+## Suggestions de Claude
+
+Après une courte pause dans la frappe, rcode peut demander à Claude la suite du code. La
+suggestion s'affiche en gris après le curseur : `Tab` l'accepte, `Échap` la refuse, toute autre
+frappe l'efface. `F1` propose aussi « IA : suggérer maintenant ».
+
+**C'est désactivé par défaut, et il faut savoir ce que cela envoie.** Une fois activé, à chaque
+pause, environ 6000 caractères avant le curseur et 2000 après sont envoyés à l'API d'Anthropic,
+avec le nom et le langage du fichier. Les fichiers qui semblent contenir des secrets (`.env`,
+`*.pem`, `id_rsa`, noms contenant `secret`, `password`, `credential`, dossiers `.ssh`, `.aws`…)
+ne sont jamais envoyés, mais aucun filtre n'est parfait : n'activez pas cette option dans un
+projet confidentiel. Relisez ce que vous acceptez.
+
+1. Créer une clé API sur [console.anthropic.com](https://console.anthropic.com). L'abonnement
+   Claude ne suffit pas, et l'API est payante à l'usage.
+2. La donner par la variable d'environnement `ANTHROPIC_API_KEY` (rcode ne l'écrit jamais dans
+   un fichier).
+3. Activer : `F1`, « Réglages : ouvrir l'écran », « IA : suggestions en ligne », ou dans la
+   configuration :
+
+```toml
+[ai]
+enabled = true
+model = "claude-haiku-5-5"   # rapide et économique ; sonnet et opus : plus lents et plus chers
+delay = 400                  # millisecondes sans frappe avant de demander
+```
+
+Chaque pause coûte une requête : augmentez `delay` pour en envoyer moins. Les requêtes passent
+par le programme `curl` du système.
 
 ## Serveurs de langage
 

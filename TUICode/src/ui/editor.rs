@@ -158,6 +158,15 @@ pub fn draw(buf: &mut Buffer, app: &App, pane: &PaneArea, focused: bool) -> Opti
         if Some(line) == cursor_line {
             let col = doc.visual_col(doc.cursor());
             cursor = visible(col).then(|| Position::new(x_of(col), y));
+            if let Some(text) = app.suggestion().filter(|_| visible(col)) {
+                let extra = text.lines().count().saturating_sub(1);
+                let mut shown = text.lines().next().unwrap_or("").replace('\t', " ");
+                if extra > 0 {
+                    shown += &format!(" ⏎ +{extra}");
+                }
+                let room = tab.left + width - col;
+                buf.set_stringn(x_of(col), y, shown, room, base.patch(theme.ghost));
+            }
         }
     }
     cursor

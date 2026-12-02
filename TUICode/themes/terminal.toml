@@ -9,6 +9,7 @@ search_match = { fg = "black", bg = "yellow" }
 status = { fg = "black", bg = "gray" }
 label = { fg = "white", bold = true }
 hint = "darkgray"
+ghost = { fg = "darkgray", italic = true }
 separator = { fg = "darkgray", bg = "reset" }
 tab_bar = { fg = "darkgray", bg = "reset" }
 tab_shown = { fg = "gray", underline = true }

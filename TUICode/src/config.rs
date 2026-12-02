@@ -13,6 +13,7 @@ pub struct Config {
     pub git: Git,
     pub images: Images,
     pub terminal: Terminal,
+    pub ai: Ai,
     /// `"ctrl+s" = "save"`; the action `"none"` removes a binding.
     pub keys: BTreeMap<String, String>,
     pub prompt_keys: BTreeMap<String, String>,
@@ -20,6 +21,23 @@ pub struct Config {
     pub terminal_keys: BTreeMap<String, String>,
     /// Added to the Vim normal mode.
     pub vim_keys: BTreeMap<String, String>,
+}
+
+/// Suggestions written by a language model. They send code to a third party.
+#[derive(Deserialize, Clone, PartialEq, Debug)]
+#[serde(default, deny_unknown_fields)]
+pub struct Ai {
+    pub enabled: bool,
+    /// The Claude model asked.
+    pub model: String,
+    /// Milliseconds without typing before asking.
+    pub delay: u32,
+}
+
+impl Default for Ai {
+    fn default() -> Self {
+        Self { enabled: false, model: "claude-haiku-5-5".into(), delay: 400 }
+    }
 }
 
 #[derive(Deserialize, Clone, PartialEq, Debug)]
@@ -155,6 +173,14 @@ impl Config {
         }
         if !(1..=60).contains(&config.editor.autosave_delay) {
             return Err("editor.autosave_delay doit être entre 1 et 60".into());
+        }
+        if config.ai.delay > 5000 {
+            return Err("ai.delay doit être entre 0 et 5000".into());
+        }
+        let model = &config.ai.model;
+        let plain = |c: char| c.is_ascii_alphanumeric() || "-._".contains(c);
+        if model.is_empty() || model.len() > 64 || !model.chars().all(plain) {
+            return Err("ai.model doit être un nom de modèle, comme claude-haiku-5-5".into());
         }
         if !(10..=100).contains(&config.explorer.width) {
             return Err("explorer.width doit être entre 10 et 100".into());

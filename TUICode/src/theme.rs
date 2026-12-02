@@ -89,7 +89,8 @@ theme!(
     information,
     git_added,
     git_modified,
-    git_deleted
+    git_deleted,
+    ghost
 );
 
 fn color(text: &str) -> Result<Color, String> {

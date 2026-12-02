@@ -66,6 +66,9 @@ pub enum Action {
     SaveAll,
     // Language server.
     Complete,
+    /// Ask the model for a suggestion now.
+    Suggest,
+    AcceptSuggestion,
     GotoDefinition,
     FindReferences,
     RenameSymbol,
@@ -181,6 +184,8 @@ impl Action {
         "toggle_hidden" => ToggleHidden,
         "save_all" => SaveAll,
         "complete" => Complete,
+        "suggest" => Suggest,
+        "accept_suggestion" => AcceptSuggestion,
         "goto_definition" => GotoDefinition,
         "find_references" => FindReferences,
         "rename_symbol" => RenameSymbol,

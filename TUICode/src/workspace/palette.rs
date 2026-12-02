@@ -56,6 +56,8 @@ const COMMANDS: &[(&str, &str)] = &[
     ("Terminal : fermer", "close_terminal"),
     ("Terminal : suivant", "next_terminal"),
     ("Terminal : précédent", "prev_terminal"),
+    ("IA : suggérer maintenant", "suggest"),
+    ("IA : accepter la suggestion", "accept_suggestion"),
     ("Git : diff du fichier", "git_diff"),
     ("Git : diff du projet", "git_diff_project"),
     ("Git : changement suivant", "next_change"),

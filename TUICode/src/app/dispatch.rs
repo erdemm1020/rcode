@@ -30,7 +30,17 @@ impl App {
         if !matches!(action, InsertChar(_) | Backspace | Scroll { .. }) {
             self.close_completion();
         }
+        if action == Cancel {
+            self.dismiss_suggestion();
+        }
         match action {
+            Suggest => self.suggest_now(),
+            AcceptSuggestion => {
+                if !self.accept_suggestion() {
+                    self.notify("Aucune suggestion");
+                }
+            }
+            Indent if self.suggestion().is_some() => _ = self.accept_suggestion(),
             Palette => self.open_palette(),
             SaveAll => self.save_all(),
             Complete | GotoDefinition | FindReferences | RenameSymbol | GoBack | NextDiagnostic

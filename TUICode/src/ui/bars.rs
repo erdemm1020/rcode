@@ -37,6 +37,9 @@ pub fn status(frame: &mut Frame, app: &App, area: Rect) {
     } else if let Some(problem) = here {
         left += &format!("  {}", problem.message.lines().next().unwrap_or(""));
     }
+    if app.suggesting() {
+        left += "  ✦";
+    }
     if let Some(task) = app.server_progress() {
         left += &format!("  ⟳ {task}");
     }
