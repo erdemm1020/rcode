@@ -11,8 +11,10 @@ impl App {
         self.leave_document(before);
     }
 
-    fn route(&mut self, action: Action) {
-        if self.palette.is_some() {
+    pub(super) fn route(&mut self, action: Action) {
+        if self.menu.is_some() {
+            self.menu_action(action);
+        } else if self.palette.is_some() {
             self.palette_action(action);
         } else if self.prompt.is_some() {
             self.prompt_action(action);
@@ -101,6 +103,11 @@ impl App {
             ExplorerClick(row) => self.click_tree(row),
             ExplorerKeep(row) => self.keep_from_tree(row),
             KeepTab => self.workspace.keep_tab(),
+            ContextMenu => self.keyboard_menu(),
+            CloseOthers => self.close_others(),
+            CopyPath | CopyRelativePath => self.copy_path(action == CopyRelativePath),
+            RevealInTree => self.reveal_in_explorer(),
+            OpenAside => self.open_aside(),
             ExplorerScroll(lines) => self.scroll_tree(lines),
             ToggleTerminal => self.toggle_terminal(),
             NewTerminal => self.new_terminal(),

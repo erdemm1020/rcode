@@ -37,6 +37,9 @@ saisie / LSP / PTY / Git / recherche  (threads)
   (`project/linked.rs` : include, import, `mod`, lien Markdown), puis les définitions lues dans
   les arbres Tree-sitter du projet (`project/definitions.rs`, thread `lookup`, dernier gagne par
   usage). En C et C++, une réponse dans un en-tête est remplacée par l'unique corps trouvé.
+- Menu contextuel (`app/menu.rs`, `ui/menu.rs`) : une liste d'`Action` selon la cible ; le menu
+  donne d'abord le focus à la cible, puis l'action passe par `run` comme au clavier. Ouvert, il
+  passe avant la palette. `Ctrl` + clic droit suit le lien (certains terminaux macOS).
 - Syntaxe : `Document` journalise ses changements (`take_edits`), l'arbre est corrigé aussitôt,
   le worker reparse un clone du rope ; un résultat en retard est recalé puis rafraîchi.
 - Langages et thèmes de l'utilisateur : `languages/<nom>.toml` et `themes/<nom>.toml` dans le
@@ -83,7 +86,7 @@ saisie / LSP / PTY / Git / recherche  (threads)
 - Analyse syntaxique : 5 s au plus la première fois, 250 ms ensuite (`syntax/worker.rs`).
 - Aucune couleur en dur dans `ui` (sauf les icônes) : tout vient de `Theme`.
 - `ui` calcule la géométrie, la rend à `App::set_screen` (défilement, souris), puis dessine.
-- Focus : palette > saisie > complétion > éditeur, explorateur ou terminal (`Focus`). Chacun a
+- Focus : menu > palette > saisie > complétion > éditeur, explorateur ou terminal (`Focus`). Chacun a
   son contexte de raccourcis.
 - Terminal : aucun raccourci de l'éditeur sauf la table `terminal_keys`, le reste devient
   `Action::TerminalKey`. La sortie attend dans un tampon borné (le programme patiente) avec un
@@ -110,11 +113,12 @@ src/
   text/           document, édition, batch, mouvements, historique, recherche, fichiers, colonnes,
                   smart (fermeture automatique, indentation)
   app/            état (mod), dispatch, editor, files, filetree, find, prompt, palette,
-                  view (géométrie, défilement), mouse, link, lookup, tui, syntax (synchronisation, messages),
+                  view (géométrie, défilement), mouse, mouse_terminal, menu, entries,
+                  link, lookup, tui, syntax (synchronisation, messages),
                   code (requêtes, réponses, diagnostics), completion, navigate, rename, terminal,
                   search, git, resize, watch (fichiers changés sur le disque), pictures,
                   vim, settings
-  ui/             editor, tabs, explorer, palette, completion, terminal, bars (état, saisie)
+  ui/             editor, tabs, explorer, palette, menu, completion, terminal, bars (état, saisie)
   workspace/      modèle sans état d'interface : documents, panneaux, onglets (mod, close, preview),
                   layout (arbre des divisions), paths, explorer, fsops, palette (commandes)
   syntax/         grammar, language (registre), parse, highlight, state, worker

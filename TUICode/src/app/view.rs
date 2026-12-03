@@ -37,6 +37,8 @@ pub struct Screen {
     pub palette_list: Rect,
     /// The completion popup; empty when closed.
     pub completion: Rect,
+    /// The context menu; empty when closed.
+    pub menu: Rect,
     /// The terminal panel: tab bar, its tabs and button, and the screen.
     /// All empty when hidden.
     pub terminal_bar: Rect,

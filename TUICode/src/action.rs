@@ -133,6 +133,15 @@ pub enum Action {
     CloseTab(usize),
     /// Makes the temporary tab stay.
     KeepTab,
+    /// Opens the context menu beside the cursor or the selection.
+    ContextMenu,
+    MenuClick(usize),
+    CloseOthers,
+    CopyPath,
+    CopyRelativePath,
+    RevealInTree,
+    /// Opens the selected file of the explorer in a new pane.
+    OpenAside,
     ExplorerClick(usize),
     /// Double click in the explorer: the file stays open.
     ExplorerKeep(usize),
@@ -181,6 +190,12 @@ impl Action {
         "prev_pane" => PrevPane,
         "close_pane" => ClosePane,
         "keep_tab" => KeepTab,
+        "context_menu" => ContextMenu,
+        "close_others" => CloseOthers,
+        "copy_path" => CopyPath,
+        "copy_relative_path" => CopyRelativePath,
+        "reveal_in_explorer" => RevealInTree,
+        "open_aside" => OpenAside,
         "new_file" => NewFile,
         "new_folder" => NewFolder,
         "rename" => Rename,

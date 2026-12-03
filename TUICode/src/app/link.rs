@@ -42,7 +42,7 @@ impl App {
     /// The pointer moved, with or without the keys that make links.
     pub(super) fn point_at(&mut self, event: MouseEvent) {
         let held = event.modifiers.intersects(KeyModifiers::CONTROL | KeyModifiers::ALT);
-        let busy = self.palette.is_some() || self.prompt.is_some();
+        let busy = self.menu.is_some() || self.palette.is_some() || self.prompt.is_some();
         let Some((area, pos)) = (held && !busy).then(|| self.text_under(event)).flatten() else {
             self.link = None;
             return;

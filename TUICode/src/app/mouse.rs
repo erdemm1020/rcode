@@ -6,7 +6,6 @@ use crate::text::Motion;
 use crate::workspace::PaneId;
 use ratatui::crossterm::event::{KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
 use std::time::{Duration, Instant};
-use vt100::MouseProtocolMode;
 
 const DOUBLE_CLICK: Duration = Duration::from_millis(400);
 const WHEEL_LINES: isize = 3;
@@ -17,7 +16,7 @@ pub(super) struct State {
     /// The pane where the button went down.
     dragging: Option<PaneId>,
     /// The button went down in the terminal.
-    in_terminal: bool,
+    pub(super) in_terminal: bool,
     resizing: Option<Handle>,
     /// Pane, position, time and count of the last click.
     click: Option<(PaneId, usize, Instant, u8)>,
@@ -75,6 +74,11 @@ impl App {
             let selecting = self.mouse.dragging.take().is_some();
             return (selecting && self.vim.is_some()).then_some(Action::VimMouseDone);
         }
+        if self.menu.is_some()
+            && let Ok(action) = self.menu_mouse(event)
+        {
+            return action;
+        }
         if self.palette.is_some() {
             return self.palette_mouse(event);
         }
@@ -124,6 +128,7 @@ impl App {
             return self.terminal_screen(event);
         }
         match event.kind {
+            K::Down(MouseButton::Right) => self.right_click(event, pane, on_tree),
             K::Down(MouseButton::Left) if on_tree => {
                 let tree = self.explorer()?;
                 let row = usize::from(event.row - self.screen().explorer.y);
@@ -155,6 +160,46 @@ impl App {
             }
             _ => None,
         }
+    }
+
+    /// Opens the menu of what is under the pointer.
+    fn right_click(
+        &mut self,
+        event: MouseEvent,
+        pane: Option<PaneArea>,
+        on_tree: bool,
+    ) -> Option<Action> {
+        let at = (event.column, event.row);
+        if on_tree {
+            let row = usize::from(event.row - self.screen().explorer.y);
+            let tree = self.tree.as_mut()?;
+            // Below the last entry, the menu is about the folder itself.
+            let index = Some(tree.top + row).filter(|&i| i < tree.rows().len()).unwrap_or(0);
+            tree.select(index);
+            self.tree_menu(at);
+            return None;
+        }
+        let area = pane?;
+        if area.tabs.contains(at.into()) {
+            let hit = area.hits.iter().find(|h| (h.start..h.end).contains(&event.column))?;
+            let index = hit.index;
+            self.dispatch(Action::FocusPane(area.pane));
+            self.dispatch(Action::ActivateTab(index));
+            self.tab_menu(at);
+            return None;
+        }
+        // Some macOS terminals report Ctrl+click as the right button.
+        if event.modifiers.intersects(KeyModifiers::CONTROL | KeyModifiers::ALT) {
+            return self.press(&area, event);
+        }
+        self.dispatch(Action::FocusPane(area.pane));
+        let row = usize::from(event.row.saturating_sub(area.text.y));
+        let pos = self.position_at(&area, event.column, self.view().top + row);
+        if !self.selection().is_some_and(|s| s.contains(&pos)) {
+            self.dispatch(Action::PlaceCursor { pos, extend: false });
+        }
+        self.editor_menu(at);
+        None
     }
 
     /// True for the second click of a double click on a tab or explorer row.
@@ -191,50 +236,6 @@ impl App {
     pub(super) fn resize_drag(&mut self, column: u16, row: u16) {
         if let Some(handle) = self.mouse.resizing.clone() {
             self.drag_handle(handle, column, row);
-        }
-    }
-
-    /// The event with a position relative to the terminal's screen, clamped to it.
-    fn in_terminal(&self, mut event: MouseEvent) -> Action {
-        let area = self.screen().terminal;
-        let inside = |value: u16, start: u16, length: u16| {
-            value.saturating_sub(start).min(length.saturating_sub(1))
-        };
-        event.column = inside(event.column, area.x, area.width);
-        event.row = inside(event.row, area.y, area.height);
-        Action::TerminalMouse(event)
-    }
-
-    fn terminal_bar(&mut self, event: MouseEvent) -> Option<Action> {
-        use MouseEventKind as K;
-        let K::Down(button @ (MouseButton::Left | MouseButton::Middle)) = event.kind else {
-            return None;
-        };
-        let screen = self.screen();
-        if screen.terminal_new.contains((event.column, event.row).into()) {
-            return Some(Action::NewTerminal);
-        }
-        let hit = screen.terminal_tabs.iter().find(|h| (h.start..h.end).contains(&event.column))?;
-        Some(match hit.close == event.column || button == MouseButton::Middle {
-            true => Action::CloseTerminalTab(hit.index),
-            false => Action::ActivateTerminal(hit.index),
-        })
-    }
-
-    fn terminal_screen(&mut self, event: MouseEvent) -> Option<Action> {
-        match event.kind {
-            MouseEventKind::Down(_) => {
-                self.dispatch(Action::ActivateTerminal(self.terminals.active));
-                self.mouse.in_terminal = true;
-                Some(self.in_terminal(event))
-            }
-            // Only some programs want to know where the pointer is.
-            MouseEventKind::Moved => {
-                let session = self.terminals.current()?;
-                let all = session.screen.vt().mouse_protocol_mode() == MouseProtocolMode::AnyMotion;
-                all.then(|| self.in_terminal(event))
-            }
-            _ => None,
         }
     }
 

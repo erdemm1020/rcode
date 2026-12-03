@@ -65,6 +65,25 @@ impl Workspace {
         self.settle();
     }
 
+    /// Closes the other tabs of the focused pane, keeping those whose
+    /// modifications would be lost. Returns how many were kept.
+    pub fn close_others(&mut self) -> usize {
+        let (pane, keep) = (self.active, self.view().id);
+        let others: Vec<(usize, DocId)> =
+            self.pane().views.iter().filter(|v| v.id != keep).map(|v| (v.id, v.doc)).collect();
+        let mut kept = 0;
+        for (id, doc) in others {
+            let shown = self.panes.values().flat_map(|p| &p.views).filter(|v| v.doc == doc).count();
+            if self.document(doc).is_modified() && shown == 1 {
+                kept += 1;
+            } else if let Some(index) = self.pane().views.iter().position(|v| v.id == id) {
+                self.remove_view(pane, index);
+            }
+        }
+        self.settle();
+        kept
+    }
+
     /// Closes every tab showing `doc`.
     pub fn remove_document(&mut self, doc: DocId) {
         for pane in self.pane_ids() {

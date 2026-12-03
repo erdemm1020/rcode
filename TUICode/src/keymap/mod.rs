@@ -141,6 +141,12 @@ impl Keymap {
         keys
     }
 
+    /// The binding of `action` while the terminal has the keys.
+    pub fn terminal_shortcut(&self, action: &Action) -> Option<String> {
+        let bound = self.terminal.iter().filter(|(_, a)| *a == action);
+        bound.map(|(key, _)| describe(*key)).min_by_key(|text| (text.len(), text.clone()))
+    }
+
     pub fn shortcut(&self, action: &Action) -> Option<String> {
         [&self.editor, &self.explorer, &self.terminal]
             .into_iter()

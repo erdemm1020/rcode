@@ -4,13 +4,16 @@ mod code;
 mod completion;
 mod dispatch;
 mod editor;
+mod entries;
 mod files;
 mod filetree;
 mod find;
 mod git;
 mod link;
 mod lookup;
+mod menu;
 mod mouse;
+mod mouse_terminal;
 mod navigate;
 mod palette;
 mod pictures;
@@ -29,6 +32,7 @@ mod watch;
 
 pub use code::Problem;
 pub use completion::Completion;
+pub use menu::{Entry, Menu};
 pub use palette::{Item, Mode as PaletteMode, Palette, Target};
 pub use pictures::Picture;
 pub use prompt::{Field, Pending, Prompt, PromptKind};
@@ -102,6 +106,7 @@ pub struct App {
     /// Language servers and what is expected from them.
     code: code::Code,
     popup: Option<Completion>,
+    menu: Option<Menu>,
     /// The name under the pointer while Ctrl is held.
     link: Option<link::Link>,
     /// Definitions searched for without a server.
@@ -151,6 +156,7 @@ impl App {
             theme,
             code: Default::default(),
             popup: None,
+            menu: None,
             link: None,
             lookups: Default::default(),
             awaited: None,
@@ -251,7 +257,7 @@ impl App {
     }
 
     fn context(&self) -> Context {
-        if self.palette.is_some() {
+        if self.menu.is_some() || self.palette.is_some() {
             Context::List
         } else if self.prompt.is_some() {
             Context::Prompt
@@ -275,6 +281,9 @@ impl App {
         let typing = matches!(event, Event::Key(_) | Event::Paste(_));
         if matches!(event, Event::Key(_) | Event::Paste(_) | Event::Resize(..)) {
             self.link = None;
+        }
+        if matches!(event, Event::Resize(..)) {
+            self.menu = None;
         }
         let action = match event {
             Event::Key(key) if key.kind != KeyEventKind::Release => {

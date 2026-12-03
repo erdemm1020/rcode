@@ -9,6 +9,7 @@
 - Coloration Tree-sitter : C, C++, Rust, JavaScript, TypeScript, TSX, Python, C#, Markdown, YAML
 - Serveurs de langage : complétion, erreurs, définition, références, renommage ; `Ctrl` + clic
   sur un nom mène à sa définition
+- Menu contextuel au clic droit : texte, onglets, explorateur, terminal
 - Onglets temporaires, comme dans VS Code : un clic dans l'explorateur montre le fichier, un
   double clic le garde
 - Recherche de fichiers et de texte dans le projet, Git (branche, lignes modifiées, diff)
@@ -88,6 +89,7 @@ désactiver les icônes avec `[ui] icons = false`.
 | `F12` / `Maj+F12` / `F2` | Définition / références / renommer |
 | `Ctrl` (ou `Alt`) + clic | Aller à la définition ; sur la définition : les références |
 | `Ctrl+T` | Revenir après un saut |
+| `Maj+F10` ou clic droit | Menu contextuel |
 | `F9` | Diagnostic suivant |
 | `Ctrl+G` | Diff Git |
 
@@ -100,6 +102,11 @@ Certains terminaux gardent des raccourcis pour eux. Tous se changent dans la con
   langage, rcode cherche lui-même la définition dans le projet, par le nom : c'est moins précis
   qu'un serveur (voir plus bas). Un terminal ne signale pas la touche seule : le soulignement
   suit les mouvements de la souris.
+- **Clic droit** : un menu selon l'endroit. Dans le texte : définition, références, renommer,
+  annuler, couper, copier, coller, chercher, enregistrer. Sur un onglet : fermer les autres,
+  diviser, copier le chemin. Dans l'explorateur : ouvrir à côté, créer, renommer, supprimer,
+  copier le chemin. Dans le terminal : copier, coller, nouveau, fermer (sauf si le programme
+  utilise lui-même la souris). Au clavier : `Maj+F10`, flèches, `Entrée`, `Échap`.
 - **Un clic dans l'explorateur** ouvre un onglet temporaire (titre en italique), remplacé par le
   fichier suivant. Il reste après un double clic (sur le fichier ou sur l'onglet), `Entrée` dans
   l'explorateur, une modification, ou `F1`, « Onglet : garder ouvert ». Pour ne pas en avoir :
