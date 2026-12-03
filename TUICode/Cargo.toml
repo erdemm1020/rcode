@@ -1,6 +1,6 @@
 [package]
 name = "rcode"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 description = "Éditeur de code TUI léger et rapide"
 license = "MIT"
