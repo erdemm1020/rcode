@@ -22,6 +22,7 @@ mod rename;
 mod resize;
 mod search;
 mod settings;
+mod settings_window;
 mod suggest;
 mod syntax;
 mod terminal;
@@ -36,6 +37,7 @@ pub use menu::{Entry, Menu};
 pub use palette::{Item, Mode as PaletteMode, Palette, Target};
 pub use pictures::Picture;
 pub use prompt::{Field, Pending, Prompt, PromptKind};
+pub use settings_window::{Control, SettingRow, SettingsAreas, SettingsWindow, first_category};
 pub use syntax::Message;
 pub use view::{PaneArea, Screen, TabHit};
 
@@ -107,6 +109,7 @@ pub struct App {
     code: code::Code,
     popup: Option<Completion>,
     menu: Option<Menu>,
+    settings: Option<SettingsWindow>,
     /// The name under the pointer while Ctrl is held.
     link: Option<link::Link>,
     /// Definitions searched for without a server.
@@ -157,6 +160,7 @@ impl App {
             code: Default::default(),
             popup: None,
             menu: None,
+            settings: None,
             link: None,
             lookups: Default::default(),
             awaited: None,
@@ -257,7 +261,7 @@ impl App {
     }
 
     fn context(&self) -> Context {
-        if self.menu.is_some() || self.palette.is_some() {
+        if self.menu.is_some() || self.settings.is_some() || self.palette.is_some() {
             Context::List
         } else if self.prompt.is_some() {
             Context::Prompt
@@ -288,7 +292,7 @@ impl App {
         let action = match event {
             Event::Key(key) if key.kind != KeyEventKind::Release => {
                 self.status.clear();
-                match self.palette.as_ref().is_some_and(|p| p.capture.is_some()) {
+                match self.capturing() {
                     // The key itself is wanted, whatever it usually does.
                     true => {
                         self.capture_key(key);

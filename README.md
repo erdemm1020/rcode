@@ -13,7 +13,7 @@
 - Onglets temporaires, comme dans VS Code : un clic dans l'explorateur montre le fichier, un
   double clic le garde
 - Recherche de fichiers et de texte dans le projet, Git (branche, lignes modifiées, diff)
-- Images (PNG, JPEG, GIF, WebP, BMP), réglages en TOML ou à l'écran, thèmes
+- Images (PNG, JPEG, GIF, WebP, BMP), réglages en TOML ou dans une fenêtre à part, thèmes
 - Suggestions de code écrites par Claude, en option (voir plus bas : le code est envoyé à Anthropic)
 - Enregistrement automatique en option : `[editor] autosave = true`, après une pause dans la frappe
 
@@ -77,7 +77,8 @@ désactiver les icônes avec `[ui] icons = false`.
 
 | Touches | Action |
 |---|---|
-| `F1` | Palette : toutes les commandes et les réglages |
+| `F1` | Palette : toutes les commandes |
+| `Ctrl+,` ou `Maj+F1` | Fenêtre des réglages |
 | `Ctrl+S` / `Ctrl+O` / `Ctrl+N` | Enregistrer / ouvrir / nouveau |
 | `Ctrl+W` / `Ctrl+Q` | Fermer l'onglet / quitter |
 | `Ctrl+P` / `Ctrl+K` | Trouver un fichier / chercher dans le projet |
@@ -111,7 +112,7 @@ Certains terminaux gardent des raccourcis pour eux. Tous se changent dans la con
   fichier suivant. Il reste après un double clic (sur le fichier ou sur l'onglet), `Entrée` dans
   l'explorateur, une modification, ou `F1`, « Onglet : garder ouvert ». Pour ne pas en avoir :
   `[editor] preview_tabs = false`, ou « Explorateur : aperçu temporaire au simple clic » dans les
-  réglages.
+  réglages (catégorie Explorateur).
 
 ## Configuration
 
@@ -119,6 +120,24 @@ Certains terminaux gardent des raccourcis pour eux. Tous se changent dans la con
 - Windows : `%APPDATA%\rcode\config.toml`
 
 [config.example.toml](TUICode/config.example.toml) liste les réglages et leurs valeurs par défaut.
+
+### Fenêtre des réglages
+
+`Ctrl+,`, `Maj+F1`, ou clic droit, « Réglages… ». Catégories à gauche, réglages à droite,
+explication en bas. Chaque changement s'applique et s'enregistre aussitôt ; un point marque ce
+qui diffère de l'origine.
+
+| Touches | Action |
+|---|---|
+| `↑` `↓` (ou `j` `k`) | Choisir |
+| `←` `→`, `Entrée`, `Espace` | Changer ; sur un raccourci : saisir la nouvelle touche |
+| `Tab` / `Maj+Tab`, `1` à `8` | Changer de catégorie |
+| `/` | Chercher dans tous les réglages et raccourcis |
+| `r` ou `Suppr` | Revenir à la valeur d'origine |
+| `o` | Ouvrir le fichier de configuration |
+| `q` ou `Échap` | Fermer |
+
+La souris fonctionne aussi : catégorie, valeur, `‹` `›`, `[×]`.
 
 ## Suggestions de Claude
 
@@ -137,8 +156,7 @@ projet confidentiel. Relisez ce que vous acceptez.
    Claude ne suffit pas, et l'API est payante à l'usage.
 2. La donner par la variable d'environnement `ANTHROPIC_API_KEY` (rcode ne l'écrit jamais dans
    un fichier).
-3. Activer : `F1`, « Réglages : ouvrir l'écran », « IA : suggestions en ligne », ou dans la
-   configuration :
+3. Activer : `Ctrl+,`, catégorie « IA », « Suggestions en ligne », ou dans la configuration :
 
 ```toml
 [ai]

@@ -1,12 +1,11 @@
-//! The settings screen, and applying a configuration while running.
-use super::{App, Item, PaletteMode, Target};
+//! Changing settings, and applying a configuration while running.
+use super::App;
 use crate::config::Config;
 use crate::keymap::{Keymap, config_name};
 use crate::settings::{SETTINGS, set_value};
 use crate::theme::{BUILTIN, Theme};
 use crate::workspace::identity;
-use crate::workspace::palette::commands;
-use ratatui::crossterm::event::{KeyCode, KeyEvent};
+use ratatui::crossterm::event::KeyEvent;
 use std::path::PathBuf;
 
 /// `(section, key, TOML value)`; `None` removes the key.
@@ -15,35 +14,6 @@ type Write = (&'static str, String, Option<String>);
 impl App {
     fn config_file(&self) -> Option<PathBuf> {
         self.folder.as_ref().map(|f| f.join("config.toml"))
-    }
-
-    fn setting_items(&self) -> Vec<Item> {
-        let settings = SETTINGS.iter().enumerate().map(|(i, s)| {
-            Item::new(s.label.to_string(), s.shown(&self.config), Target::Setting(i))
-        });
-        let bindings = commands().into_iter().map(|c| {
-            let shortcut = self.keymap.shortcut(&c.action).unwrap_or_default();
-            let label = format!("Raccourci : {}", c.label);
-            Item::new(label, shortcut, Target::Binding(c.name))
-        });
-        settings.chain(bindings).collect()
-    }
-
-    pub(super) fn open_settings(&mut self) {
-        self.open_list(self.setting_items());
-        if let Some(palette) = self.palette.as_mut() {
-            palette.mode = PaletteMode::Settings;
-            palette.note = "Entrée / ← → changer · Suppr défaut · Échap".into();
-        }
-    }
-
-    /// Shows the new values, keeping the query and the selected row.
-    fn refresh_settings(&mut self) {
-        let items = self.setting_items();
-        if let Some(palette) = self.palette.as_mut() {
-            palette.items = items;
-            self.view.follow_list = true;
-        }
     }
 
     fn themes(&self) -> Vec<String> {
@@ -62,37 +32,30 @@ impl App {
         names
     }
 
-    /// Enter, ← or → on the selected row.
-    pub(super) fn change_setting(&mut self, delta: i64) {
+    /// Moves a setting to its next or previous value, applies and saves it.
+    pub(super) fn change_setting(&mut self, index: usize, delta: i64) {
         let themes = self.themes();
-        let Some(palette) = self.palette.as_mut() else { return };
-        let Some(&index) = palette.matches.get(palette.selected) else { return };
-        match palette.items.get(index).map(|i| &i.target) {
-            Some(&Target::Setting(setting)) => {
-                let Some(setting) = SETTINGS.get(setting) else { return };
-                let mut config = self.config.clone();
-                let value = setting.change(&mut config, delta, &themes);
-                self.apply_config(config);
-                self.persist(&[(setting.section, setting.key.to_string(), Some(value))]);
-                self.refresh_settings();
-            }
-            Some(&Target::Binding(name)) => {
-                palette.capture = Some(name);
-                palette.note = "Nouvelle touche ? (Échap annule)".into();
-            }
-            _ => {}
-        }
+        let Some(setting) = SETTINGS.get(index) else { return };
+        let mut config = self.config.clone();
+        let value = setting.change(&mut config, delta, &themes);
+        self.apply_config(config);
+        self.persist(&[(setting.section, setting.key.to_string(), Some(value))]);
     }
 
-    /// Suppr: back to the default keys of the selected command.
-    pub(super) fn reset_binding(&mut self) {
-        let Some(palette) = self.palette.as_ref() else { return };
-        let selected = palette.matches.get(palette.selected);
-        let Some(&Target::Binding(name)) =
-            selected.and_then(|&i| palette.items.get(i)).map(|i| &i.target)
-        else {
+    /// Back to the value the editor starts with: the file stops saying otherwise.
+    pub(super) fn reset_setting(&mut self, index: usize) {
+        let Some(setting) = SETTINGS.get(index) else { return };
+        let mut config = self.config.clone();
+        setting.reset(&mut config);
+        if config == self.config {
             return;
-        };
+        }
+        self.apply_config(config);
+        self.persist(&[(setting.section, setting.key.to_string(), None)]);
+    }
+
+    /// Back to the default keys of a command.
+    pub(super) fn reset_binding(&mut self, name: &str) {
         let defaults = Keymap::new(&Config::default()).0.keys_of(name);
         let mut config = self.config.clone();
         let removed: Vec<String> = config
@@ -101,23 +64,19 @@ impl App {
             .filter(|(key, action)| *action == name || *action == "none" && defaults.contains(key))
             .map(|(key, _)| key.clone())
             .collect();
+        if removed.is_empty() {
+            return;
+        }
         removed.iter().for_each(|key| {
             config.keys.remove(key);
         });
         self.apply_config(config);
         let writes: Vec<Write> = removed.into_iter().map(|key| ("keys", key, None)).collect();
         self.persist(&writes);
-        self.refresh_settings();
     }
 
-    /// The key pressed while a shortcut is being chosen.
-    pub(super) fn capture_key(&mut self, event: KeyEvent) {
-        let Some(palette) = self.palette.as_mut() else { return };
-        let Some(name) = palette.capture.take() else { return };
-        palette.note = "Entrée / ← → changer · Suppr défaut · Échap".into();
-        if event.code == KeyCode::Esc {
-            return;
-        }
+    /// Gives a command the key just pressed.
+    pub(super) fn bind_key(&mut self, name: &str, event: KeyEvent) {
         let Some(key) = config_name(event) else {
             return self.notify("Touche réservée à la saisie : ajoutez Ctrl ou Alt");
         };
@@ -132,7 +91,6 @@ impl App {
         writes.push(("keys", key, Some(format!("\"{name}\""))));
         self.apply_config(config);
         self.persist(&writes);
-        self.refresh_settings();
     }
 
     /// Writes changes to the configuration file, unless it cannot be read.

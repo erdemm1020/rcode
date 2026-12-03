@@ -79,6 +79,9 @@ impl App {
         {
             return action;
         }
+        if self.settings.is_some() {
+            return self.settings_mouse(event);
+        }
         if self.palette.is_some() {
             return self.palette_mouse(event);
         }

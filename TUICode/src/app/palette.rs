@@ -9,16 +9,8 @@ use std::path::PathBuf;
 
 pub enum Target {
     Command(Action),
-    /// Index in `SETTINGS`.
-    Setting(usize),
-    /// The shortcut of the action with this name.
-    Binding(&'static str),
     File(PathBuf),
-    Place {
-        path: PathBuf,
-        position: Position,
-        encoding: Encoding,
-    },
+    Place { path: PathBuf, position: Position, encoding: Encoding },
 }
 
 pub struct Item {
@@ -36,9 +28,7 @@ impl Item {
     /// The text searched by the query.
     fn key(&self) -> String {
         match self.target {
-            Target::Command(_) | Target::File(_) | Target::Setting(_) | Target::Binding(_) => {
-                self.label.clone()
-            }
+            Target::Command(_) | Target::File(_) => self.label.clone(),
             Target::Place { .. } => format!("{} {}", self.label, self.detail),
         }
     }
@@ -53,8 +43,6 @@ pub enum Mode {
     Files,
     /// Lines of the project containing the query.
     Text { case_sensitive: bool },
-    /// The settings screen, which stays open while values change.
-    Settings,
 }
 
 pub struct Palette {
@@ -68,8 +56,6 @@ pub struct Palette {
     pub top: usize,
     /// State of the search, shown beside the query.
     pub note: String,
-    /// Name of the action waiting for its new key.
-    pub capture: Option<&'static str>,
     /// Ticket of the search under way.
     pub(super) waiting: Option<u64>,
 }
@@ -109,7 +95,6 @@ impl App {
             selected: 0,
             top: 0,
             note: String::new(),
-            capture: None,
             waiting: None,
         });
         self.view.follow_list = true;
@@ -128,18 +113,6 @@ impl App {
             Paste => InsertText(self.clipboard.get()),
             other => other,
         };
-        if palette.mode == Mode::Settings {
-            match action {
-                Confirm | Move(Motion::Right) => return self.change_setting(1),
-                Move(Motion::Left) => return self.change_setting(-1),
-                Delete => return self.reset_binding(),
-                PaletteClick(index) => {
-                    palette.selected = index;
-                    return self.change_setting(1);
-                }
-                _ => {}
-            }
-        }
         let count = palette.matches.len().max(1) as isize;
         let step = |from: usize, by: isize| (from as isize + by).rem_euclid(count) as usize;
         match action {
@@ -168,7 +141,7 @@ impl App {
             other => {
                 if palette.query.edit(&other) {
                     match palette.mode {
-                        Mode::List | Mode::Settings => {
+                        Mode::List => {
                             let query = palette.query.text.clone();
                             palette.rank(&query);
                         }
@@ -186,8 +159,6 @@ impl App {
         let target = palette.items.swap_remove(index).target;
         self.close_palette();
         match target {
-            // Only the settings screen has these, and it handles them itself.
-            Target::Setting(_) | Target::Binding(_) => {}
             Target::Command(action) => {
                 use Action::*;
                 // Text commands mean the editor, wherever the palette was opened from.

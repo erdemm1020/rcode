@@ -39,6 +39,8 @@ pub struct Screen {
     pub completion: Rect,
     /// The context menu; empty when closed.
     pub menu: Rect,
+    /// The settings window; empty when closed.
+    pub settings: super::SettingsAreas,
     /// The terminal panel: tab bar, its tabs and button, and the screen.
     /// All empty when hidden.
     pub terminal_bar: Rect,

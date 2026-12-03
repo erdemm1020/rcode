@@ -99,6 +99,14 @@ pub enum Action {
     ToggleVim,
     Settings,
     OpenConfig,
+    // Inside the settings window.
+    SettingsClose,
+    SettingsCategory(usize),
+    SettingsRow(usize),
+    SettingsStep {
+        row: usize,
+        delta: i64,
+    },
     // Size of whatever has the focus.
     GitDiffFile,
     GitDiffProject,

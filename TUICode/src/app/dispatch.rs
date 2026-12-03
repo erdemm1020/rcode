@@ -14,6 +14,8 @@ impl App {
     pub(super) fn route(&mut self, action: Action) {
         if self.menu.is_some() {
             self.menu_action(action);
+        } else if self.settings.is_some() {
+            self.settings_action(action);
         } else if self.palette.is_some() {
             self.palette_action(action);
         } else if self.prompt.is_some() {

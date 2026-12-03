@@ -6,6 +6,7 @@ mod explorer;
 mod image;
 mod menu;
 mod palette;
+mod settings;
 mod tabs;
 mod terminal;
 
@@ -93,6 +94,7 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
         palette_list: list,
         completion: Rect::default(),
         menu: Rect::default(),
+        settings: Default::default(),
         terminal_bar,
         terminal_tabs: terminal_tabs.clone(),
         terminal_new,
@@ -156,6 +158,12 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
     }
     if let Some(p) = app.palette() {
         cursor = palette::draw(frame.buffer_mut(), app, p, popup, list);
+    }
+    let window = app.settings().map_or_else(Default::default, |_| settings::areas(frame.area()));
+    app.set_settings_areas(window);
+    if let Some(w) = app.settings() {
+        let whole = frame.area();
+        cursor = settings::draw(frame.buffer_mut(), app, w, whole);
     }
     let menu_area = app.menu().map_or_else(Rect::default, |m| menu::area(m, frame.area()));
     app.set_menu_area(menu_area);

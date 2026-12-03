@@ -22,8 +22,24 @@ pub enum Kind {
     },
 }
 
+/// The pages of the settings window; the last one lists the shortcuts.
+pub const CATEGORIES: [&str; 8] = [
+    "Éditeur",
+    "Apparence",
+    "Explorateur",
+    "Terminal",
+    "Langages",
+    "Git et images",
+    "IA",
+    "Raccourcis",
+];
+
 pub struct Setting {
+    /// One of `CATEGORIES`.
+    pub category: &'static str,
     pub label: &'static str,
+    /// One or two sentences under the list.
+    pub help: &'static str,
     pub section: &'static str,
     pub key: &'static str,
     pub kind: Kind,
@@ -38,6 +54,23 @@ impl Setting {
             Kind::Switch(value) => if *value(&mut copy) { "oui" } else { "non" }.into(),
             Kind::Number { read, .. } => read(config).to_string(),
             Kind::Choice { value, .. } => value(&mut copy).clone(),
+        }
+    }
+
+    pub fn switched_on(&self, config: &Config) -> Option<bool> {
+        match &self.kind {
+            Kind::Switch(value) => Some(*value(&mut config.clone())),
+            _ => None,
+        }
+    }
+
+    /// Gives back the value the editor starts with.
+    pub fn reset(&self, config: &mut Config) {
+        let mut default = Config::default();
+        match &self.kind {
+            Kind::Switch(value) => *value(config) = *value(&mut default),
+            Kind::Number { read, write, .. } => write(config, read(&default)),
+            Kind::Choice { value, .. } => *value(config) = value(&mut default).clone(),
         }
     }
 
@@ -72,78 +105,236 @@ impl Setting {
     }
 }
 
-macro_rules! switch {
-    ($label:literal, $section:ident, $key:ident) => {
+macro_rules! setting {
+    ($category:literal, $label:literal, $help:literal, $section:ident, $key:ident, $kind:expr) => {
         Setting {
+            category: $category,
             label: $label,
+            help: $help,
             section: stringify!($section),
             key: stringify!($key),
-            kind: Kind::Switch(|c| &mut c.$section.$key),
+            kind: $kind,
         }
     };
 }
 
+macro_rules! switch {
+    ($category:literal, $label:literal, $section:ident, $key:ident, $help:literal) => {
+        setting!($category, $label, $help, $section, $key, Kind::Switch(|c| &mut c.$section.$key))
+    };
+}
+
 macro_rules! number {
-    ($label:literal, $section:ident, $key:ident, $type:ty, $min:literal..$max:literal, $step:literal) => {
-        Setting {
-            label: $label,
-            section: stringify!($section),
-            key: stringify!($key),
-            kind: Kind::Number {
+    ($category:literal, $label:literal, $section:ident, $key:ident, $type:ty,
+     $min:literal..$max:literal, $step:literal, $help:literal) => {
+        setting!(
+            $category,
+            $label,
+            $help,
+            $section,
+            $key,
+            Kind::Number {
                 read: |c| c.$section.$key as i64,
                 write: |c, v| c.$section.$key = v as $type,
                 min: $min,
                 max: $max,
                 step: $step,
-            },
-        }
+            }
+        )
     };
 }
 
 macro_rules! choice {
-    ($label:literal, $section:ident, $key:ident, $values:expr, $extra:literal) => {
-        Setting {
-            label: $label,
-            section: stringify!($section),
-            key: stringify!($key),
-            kind: Kind::Choice { value: |c| &mut c.$section.$key, values: $values, extra: $extra },
-        }
+    ($category:literal, $label:literal, $section:ident, $key:ident, $values:expr, $extra:literal,
+     $help:literal) => {
+        setting!(
+            $category,
+            $label,
+            $help,
+            $section,
+            $key,
+            Kind::Choice { value: |c| &mut c.$section.$key, values: $values, extra: $extra }
+        )
     };
 }
 
+/// Grouped by category, in the order of the window.
 pub const SETTINGS: &[Setting] = &[
-    choice!("Éditeur : contrôles", editor, controls, &["classic", "vim"], false),
-    choice!("Apparence : thème", ui, theme, &["one-dark", "one-light", "terminal"], true),
-    switch!("Apparence : icônes", ui, icons),
-    number!("Éditeur : largeur de tabulation", editor, tab_width, usize, 1..16, 1),
-    switch!("Éditeur : indenter avec des espaces", editor, insert_spaces),
-    switch!("Éditeur : indentation automatique", editor, auto_indent),
-    switch!("Éditeur : fermeture automatique", editor, auto_close),
-    switch!("IA : suggestions en ligne (envoie le code à Claude)", ai, enabled),
     choice!(
-        "IA : modèle Claude",
-        ai,
-        model,
-        &["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"],
-        false
+        "Éditeur",
+        "Contrôles",
+        editor,
+        controls,
+        &["classic", "vim"],
+        false,
+        "classic : souris et raccourcis habituels. vim : modes et commandes de Vim."
     ),
-    number!("IA : délai avant suggestion (ms)", ai, delay, u32, 0..2000, 100),
-    switch!("Éditeur : enregistrement automatique", editor, autosave),
-    number!("Éditeur : délai avant enregistrement (s)", editor, autosave_delay, u32, 1..60, 1),
-    switch!("Explorateur : aperçu temporaire au simple clic", editor, preview_tabs),
-    switch!("Éditeur : numéros de ligne", editor, line_numbers),
-    switch!("Éditeur : souris", editor, mouse),
-    switch!("Explorateur : fichiers cachés", explorer, show_hidden),
-    number!("Explorateur : largeur", explorer, width, u16, 10..100, 2),
-    number!("Terminal : hauteur", terminal, height, u16, 3..100, 1),
-    switch!("Langages : serveurs", lsp, enabled),
-    switch!("Langages : complétion pendant la frappe", lsp, auto_complete),
-    switch!("Git : activé", git, enabled),
+    number!(
+        "Éditeur",
+        "Largeur de tabulation",
+        editor,
+        tab_width,
+        usize,
+        1..16,
+        1,
+        "Colonnes d'une tabulation et d'un niveau d'indentation. Un langage peut l'imposer."
+    ),
+    switch!(
+        "Éditeur",
+        "Indenter avec des espaces",
+        editor,
+        insert_spaces,
+        "Tab insère des espaces plutôt qu'une tabulation."
+    ),
+    switch!(
+        "Éditeur",
+        "Indentation automatique",
+        editor,
+        auto_indent,
+        "Indente après une accolade ouvrante et aligne les fermantes."
+    ),
+    switch!(
+        "Éditeur",
+        "Fermeture automatique",
+        editor,
+        auto_close,
+        "Ajoute la parenthèse, l'accolade ou le guillemet fermant."
+    ),
+    switch!(
+        "Éditeur",
+        "Numéros de ligne",
+        editor,
+        line_numbers,
+        "Affiche les numéros à gauche du texte."
+    ),
+    switch!(
+        "Éditeur",
+        "Souris",
+        editor,
+        mouse,
+        "Désactivée, le terminal reprend la souris : cette fenêtre se ferme au clavier."
+    ),
+    switch!(
+        "Éditeur",
+        "Enregistrement automatique",
+        editor,
+        autosave,
+        "Enregistre les fichiers nommés après une pause dans la frappe."
+    ),
+    number!(
+        "Éditeur",
+        "Délai avant enregistrement (s)",
+        editor,
+        autosave_delay,
+        u32,
+        1..60,
+        1,
+        "Secondes sans frappe avant l'enregistrement automatique."
+    ),
     choice!(
-        "Images : protocole",
+        "Apparence",
+        "Thème",
+        ui,
+        theme,
+        &["one-dark", "one-light", "terminal"],
+        true,
+        "terminal reprend les couleurs du terminal. Vos thèmes : dossier themes."
+    ),
+    switch!(
+        "Apparence",
+        "Icônes",
+        ui,
+        icons,
+        "Demande une police Nerd Font : rcode --install-font."
+    ),
+    switch!(
+        "Explorateur",
+        "Aperçu temporaire au simple clic",
+        editor,
+        preview_tabs,
+        "Un clic montre le fichier dans un onglet en italique ; un double clic le garde."
+    ),
+    switch!(
+        "Explorateur",
+        "Fichiers cachés",
+        explorer,
+        show_hidden,
+        "Montre les fichiers dont le nom commence par un point."
+    ),
+    number!(
+        "Explorateur",
+        "Largeur",
+        explorer,
+        width,
+        u16,
+        10..100,
+        2,
+        "Colonnes de l'explorateur. Sa bordure se glisse aussi à la souris."
+    ),
+    number!(
+        "Terminal",
+        "Hauteur du panneau",
+        terminal,
+        height,
+        u16,
+        3..100,
+        1,
+        "Lignes du terminal intégré, onglets compris."
+    ),
+    switch!(
+        "Langages",
+        "Serveurs de langage",
+        lsp,
+        enabled,
+        "Complétion, erreurs, renommage. Un serveur peut exécuter du code du projet."
+    ),
+    switch!(
+        "Langages",
+        "Complétion pendant la frappe",
+        lsp,
+        auto_complete,
+        "Propose sans attendre Ctrl+Espace."
+    ),
+    switch!(
+        "Git et images",
+        "Git",
+        git,
+        enabled,
+        "Branche, lignes modifiées, diff. À couper pour un dépôt auquel vous ne vous fiez pas."
+    ),
+    choice!(
+        "Git et images",
+        "Protocole des images",
         images,
         protocol,
         &["auto", "kitty", "iterm2", "sixel", "halfblocks", "off"],
-        false
+        false,
+        "auto interroge le terminal à la première image."
+    ),
+    switch!(
+        "IA",
+        "Suggestions en ligne",
+        ai,
+        enabled,
+        "Envoie le code autour du curseur à Claude. Demande ANTHROPIC_API_KEY ; payant."
+    ),
+    choice!(
+        "IA",
+        "Modèle Claude",
+        ai,
+        model,
+        &["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"],
+        false,
+        "haiku : rapide et économique. sonnet et opus : plus lents et plus chers."
+    ),
+    number!(
+        "IA",
+        "Délai avant suggestion (ms)",
+        ai,
+        delay,
+        u32,
+        0..2000,
+        100,
+        "Pause dans la frappe avant de demander. Plus long : moins de requêtes."
     ),
 ];

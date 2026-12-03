@@ -68,7 +68,7 @@ const COMMANDS: &[(&str, &str)] = &[
     ("Git : diff du projet", "git_diff_project"),
     ("Git : changement suivant", "next_change"),
     ("Git : changement précédent", "prev_change"),
-    ("Réglages : ouvrir l'écran", "settings"),
+    ("Réglages : ouvrir la fenêtre", "settings"),
     ("Réglages : ouvrir le fichier de configuration", "open_config"),
     ("Réglages : basculer le mode Vim", "toggle_vim"),
     ("Application : quitter", "quit"),

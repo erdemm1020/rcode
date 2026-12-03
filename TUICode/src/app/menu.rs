@@ -108,6 +108,7 @@ impl App {
                 None,
                 Some(("Chercher…", Find, text)),
                 Some(("Enregistrer", Save, writable)),
+                Some(("Réglages…", Settings, true)),
                 Some(("Commandes…", Palette, true)),
             ],
         );

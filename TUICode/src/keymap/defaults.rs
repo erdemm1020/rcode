@@ -60,6 +60,8 @@ pub(super) const EDITOR: &[(&str, &str)] = &[
     ("ctrl+j", "toggle_terminal"),
     ("f10", "toggle_terminal"),
     ("shift+f10", "context_menu"),
+    ("ctrl+,", "settings"),
+    ("shift+f1", "settings"),
     ("ctrl+alt+right", "wider"),
     ("ctrl+alt+left", "narrower"),
     ("ctrl+alt+up", "taller"),

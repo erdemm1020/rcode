@@ -81,12 +81,16 @@ saisie / LSP / PTY / Git / recherche  (threads)
   mode normal le clavier devient `Action::VimKey`, sauf `[vim_keys]` et les touches à
   modificateur laissées à l'éditeur. En insertion tout passe par les actions habituelles,
   enregistrées pour `.` et annulées d'un bloc (`begin_group`/`end_group`).
+- Fenêtre des réglages (`app/settings_window.rs`, `ui/settings.rs`) : les lignes sont recalculées
+  à partir de la configuration à chaque usage (`settings_rows`) ; hors recherche, les lettres
+  sont des commandes. Un réglage nouveau demande catégorie et aide dans `settings/mod.rs`.
+  « Défaut » retire la clé du fichier.
 - Réglages : `App::apply_config` est le seul endroit qui applique un changement à chaud. Un
   fichier de configuration invalide n'est jamais réécrit.
 - Analyse syntaxique : 5 s au plus la première fois, 250 ms ensuite (`syntax/worker.rs`).
 - Aucune couleur en dur dans `ui` (sauf les icônes) : tout vient de `Theme`.
 - `ui` calcule la géométrie, la rend à `App::set_screen` (défilement, souris), puis dessine.
-- Focus : menu > palette > saisie > complétion > éditeur, explorateur ou terminal (`Focus`). Chacun a
+- Focus : menu > réglages > palette > saisie > complétion > éditeur, explorateur ou terminal (`Focus`). Chacun a
   son contexte de raccourcis.
 - Terminal : aucun raccourci de l'éditeur sauf la table `terminal_keys`, le reste devient
   `Action::TerminalKey`. La sortie attend dans un tampon borné (le programme patiente) avec un
@@ -113,12 +117,12 @@ src/
   text/           document, édition, batch, mouvements, historique, recherche, fichiers, colonnes,
                   smart (fermeture automatique, indentation)
   app/            état (mod), dispatch, editor, files, filetree, find, prompt, palette,
-                  view (géométrie, défilement), mouse, mouse_terminal, menu, entries,
+                  view (géométrie, défilement), mouse, mouse_terminal, menu, entries, settings_window,
                   link, lookup, tui, syntax (synchronisation, messages),
                   code (requêtes, réponses, diagnostics), completion, navigate, rename, terminal,
                   search, git, resize, watch (fichiers changés sur le disque), pictures,
                   vim, settings
-  ui/             editor, tabs, explorer, palette, menu, completion, terminal, bars (état, saisie)
+  ui/             editor, tabs, explorer, palette, menu, settings, completion, terminal, bars (état, saisie)
   workspace/      modèle sans état d'interface : documents, panneaux, onglets (mod, close, preview),
                   layout (arbre des divisions), paths, explorer, fsops, palette (commandes)
   syntax/         grammar, language (registre), parse, highlight, state, worker
@@ -216,6 +220,7 @@ Toute autre dépendance doit être justifiée. Dépendance ajoutée à la phase 
 - Windows : testé sur GitHub seulement, jamais essayé à la main ; les tests du terminal
   intégré sont réservés à Unix. Un collage envoyé comme frappes serait déformé
   par l'indentation et la fermeture automatiques (`auto_indent`, `auto_close`).
+- `Ctrl+,` demande aussi le protocole Kitty : repli `Maj+F1`, ou la palette.
 - Certains raccourcis (Ctrl+Maj+lettre) exigent le protocole clavier Kitty : prévoir un repli (ex. F1 = palette). Cmd (macOS) n'est pas transmis par la plupart des terminaux.
 
 ## Conventions
@@ -276,7 +281,7 @@ scripts/release.sh 0.2.0      # version, tests, tag, construction sur GitHub, fo
 - [x] P5 Terminal intégré
 - [x] P6 Recherche projet, Git ; rechargement automatique, redimensionnement
 - [x] P7 Images ; fermeture et indentation automatiques
-- [x] P8 Mode Vim, écran de réglages, optimisation (< 100 ms, fichier 10 Mo)
+- [x] P8 Mode Vim, écran de réglages (devenu une fenêtre), optimisation (< 100 ms, fichier 10 Mo)
 
 Mesures (Apple Silicon, `--release`) : démarrage 5 à 8 ms, frappe sur 10 Mo 5 ms au plus,
 processeur au repos moins de 1 %, mémoire 16 Mo (petit fichier) à 550 Mo (10 Mo de Rust).
