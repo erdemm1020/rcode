@@ -31,6 +31,7 @@ pub(super) enum Kind {
     Completion,
     Resolve,
     Definition,
+    Hover,
     References,
     Rename,
 }

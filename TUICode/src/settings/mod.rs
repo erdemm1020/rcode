@@ -130,6 +130,7 @@ pub const SETTINGS: &[Setting] = &[
     number!("IA : délai avant suggestion (ms)", ai, delay, u32, 0..2000, 100),
     switch!("Éditeur : enregistrement automatique", editor, autosave),
     number!("Éditeur : délai avant enregistrement (s)", editor, autosave_delay, u32, 1..60, 1),
+    switch!("Explorateur : aperçu temporaire au simple clic", editor, preview_tabs),
     switch!("Éditeur : numéros de ligne", editor, line_numbers),
     switch!("Éditeur : souris", editor, mouse),
     switch!("Explorateur : fichiers cachés", explorer, show_hidden),

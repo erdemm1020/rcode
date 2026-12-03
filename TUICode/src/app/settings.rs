@@ -222,6 +222,9 @@ impl App {
             self.theme = theme;
             error.iter().for_each(|e| self.notify(e));
         }
+        if !new.editor.preview_tabs {
+            self.workspace.keep_all_tabs();
+        }
         if new.editor != old.editor {
             self.workspace.set_indent(new.editor.tab_width, new.editor.insert_spaces);
             self.apply_habits();

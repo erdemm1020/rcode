@@ -11,6 +11,8 @@ pub enum Ask {
     /// Details of a completion item.
     Resolve(Value),
     Definition,
+    /// The definition of what the pointer is on: failures stay silent.
+    Hover,
     References,
     Rename(String),
 }
@@ -55,6 +57,7 @@ impl Manager {
             Ask::Definition => {
                 ("textDocument/definition", Kind::Definition, capabilities.definition, at)
             }
+            Ask::Hover => ("textDocument/definition", Kind::Hover, capabilities.definition, at),
             Ask::References => {
                 let mut params = at;
                 params["context"] = json!({"includeDeclaration": true});
@@ -69,7 +72,7 @@ impl Manager {
         if !supported {
             return Err("Non pris en charge par ce serveur de langage");
         }
-        if kind == Kind::Completion {
+        if matches!(kind, Kind::Completion | Kind::Hover) {
             client.cancel(kind);
         }
         self.last_ticket += 1;

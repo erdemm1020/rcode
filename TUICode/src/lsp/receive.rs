@@ -90,6 +90,7 @@ impl Manager {
             // -32800 cancelled, -32801 outdated: nothing worth saying.
             let silent = kind == Kind::Completion
                 || kind == Kind::Resolve
+                || kind == Kind::Hover
                 || matches!(error["code"].as_i64(), Some(-32801 | -32800));
             let text = error["message"].as_str().unwrap_or("erreur");
             return (!silent).then(|| Event::Notice(format!("{} : {text}", client.name)));
@@ -114,7 +115,7 @@ impl Manager {
                 let changes = protocol::changes(&result["additionalTextEdits"]);
                 Event::Resolved { ticket, changes, encoding }
             }
-            Kind::Definition | Kind::References => {
+            Kind::Definition | Kind::Hover | Kind::References => {
                 Event::Locations { ticket, locations: protocol::locations(result), encoding }
             }
             Kind::Rename => {

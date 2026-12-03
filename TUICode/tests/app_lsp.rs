@@ -406,3 +406,110 @@ fn servers_can_be_turned_off() {
     s.drain();
     assert_eq!(s.log.lock().unwrap().started, 0);
 }
+
+impl Setup {
+    /// Moves the pointer to `column` of the text starting with `needle` on screen.
+    fn point(&mut self, needle: &str, column: usize, mods: M) -> (u16, u16) {
+        let screen = self.screen();
+        let (x, y) = screen
+            .iter()
+            .enumerate()
+            .skip(1)
+            .find_map(|(y, line)| {
+                let at = line.find(needle)?;
+                Some(((line[..at].chars().count() + column) as u16, y as u16))
+            })
+            .unwrap_or_else(|| panic!("{needle:?} not on screen: {screen:#?}"));
+        self.mouse(MouseEventKind::Moved, (x, y), mods);
+        (x, y)
+    }
+
+    fn mouse(&mut self, kind: MouseEventKind, (column, row): (u16, u16), modifiers: M) {
+        self.app.handle(Event::Mouse(MouseEvent { kind, column, row, modifiers }));
+    }
+
+    fn underlined(&mut self) -> String {
+        let buffer = self.draw();
+        buffer
+            .content
+            .iter()
+            .filter(|c| c.modifier.contains(Modifier::UNDERLINED))
+            .map(|c| c.symbol())
+            .collect()
+    }
+
+    fn asked(&self) -> usize {
+        let log = self.log.lock().unwrap();
+        log.methods.iter().filter(|m| *m == "textDocument/definition").count()
+    }
+}
+
+#[test]
+fn holding_ctrl_over_a_name_underlines_it() {
+    let mut s = start("x\nname(1)\n");
+    assert_eq!(s.underlined(), "");
+    s.point("name(", 1, M::CONTROL);
+    s.wait("link", |app, _| app.link().is_some());
+    assert_eq!(s.underlined(), "name");
+    // Moving inside the same word asks nothing more.
+    s.point("name(", 3, M::CONTROL);
+    s.drain();
+    assert_eq!((s.asked(), s.underlined().as_str()), (1, "name"));
+    // Without the key, or elsewhere, the underline goes away.
+    s.point("name(", 1, M::NONE);
+    assert_eq!(s.underlined(), "");
+    s.point("name(", 1, M::ALT);
+    s.wait("link", |app, _| app.link().is_some());
+    s.point("name(", 4, M::CONTROL);
+    assert_eq!(s.underlined(), "");
+    s.point("name(", 1, M::CONTROL);
+    s.wait("link", |app, _| app.link().is_some());
+    s.press(KeyCode::Right);
+    assert_eq!(s.underlined(), "");
+    assert_eq!(s.app.status(), "");
+}
+
+#[test]
+fn what_has_no_definition_is_not_underlined() {
+    let options = Options { nowhere: true, ..Options::default() };
+    let mut s = start_with("name\n", options, Config::default());
+    s.synced();
+    s.wait("ready", |_, log| !log.documents.is_empty());
+    s.point("name", 0, M::CONTROL);
+    s.wait("question", |_, log| log.methods.iter().any(|m| m == "textDocument/definition"));
+    s.drain();
+    assert_eq!((s.underlined().as_str(), s.app.status()), ("", ""));
+}
+
+#[test]
+fn pointing_without_a_server_says_nothing() {
+    let mut config = Config::default();
+    config.lsp.enabled = false;
+    let mut s = start_with("name\n", Options::default(), config);
+    s.point("name", 0, M::CONTROL);
+    assert_eq!((s.underlined().as_str(), s.app.status()), ("", ""));
+}
+
+#[test]
+fn ctrl_click_on_a_link_follows_it() {
+    let mut s = start("x\nname()\n");
+    let at = s.point("name(", 1, M::CONTROL);
+    s.wait("link", |app, _| app.link().is_some());
+    s.mouse(MouseEventKind::Down(MouseButton::Left), at, M::CONTROL);
+    s.mouse(MouseEventKind::Up(MouseButton::Left), at, M::CONTROL);
+    s.wait("jump", |app, _| app.doc().path().is_some_and(|p| p.ends_with("other.py")));
+    assert_eq!(s.underlined(), "");
+}
+
+#[test]
+fn asking_for_the_definition_of_a_definition_lists_the_references() {
+    let mut s = start("name()\n");
+    s.key(KeyCode::F(12), M::NONE);
+    s.wait("jump", |app, _| app.doc().path().is_some_and(|p| p.ends_with("other.py")));
+    s.synced();
+    let at = s.point("def name", 5, M::CONTROL);
+    s.mouse(MouseEventKind::Down(MouseButton::Left), at, M::CONTROL);
+    s.wait("references", |app, _| app.palette().is_some());
+    let items = s.items();
+    assert!(items.iter().any(|i| i.ends_with("main.py:1")), "{items:?}");
+}

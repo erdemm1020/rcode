@@ -99,6 +99,8 @@ impl App {
             Rename => self.ask_rename(),
             DeleteEntry => self.ask_delete(),
             ExplorerClick(row) => self.click_tree(row),
+            ExplorerKeep(row) => self.keep_from_tree(row),
+            KeepTab => self.workspace.keep_tab(),
             ExplorerScroll(lines) => self.scroll_tree(lines),
             ToggleTerminal => self.toggle_terminal(),
             NewTerminal => self.new_terminal(),

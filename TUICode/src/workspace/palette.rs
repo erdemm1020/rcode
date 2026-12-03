@@ -20,6 +20,7 @@ const COMMANDS: &[(&str, &str)] = &[
     ("Écran : panneau suivant", "next_pane"),
     ("Écran : panneau précédent", "prev_pane"),
     ("Écran : fermer le panneau", "close_pane"),
+    ("Onglet : garder ouvert", "keep_tab"),
     ("Écran : élargir", "wider"),
     ("Écran : rétrécir", "narrower"),
     ("Écran : agrandir en hauteur", "taller"),

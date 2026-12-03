@@ -10,6 +10,7 @@ status = { fg = "#50525b", bg = "#e5e5e6" }
 label = { fg = "#1b1d23", bold = true }
 hint = "#a0a1a7"
 ghost = { fg = "#a0a1a7", italic = true }
+link = { fg = "#4078f2", underline = true }
 separator = { fg = "#d4dbf4", bg = "#fafafa" }
 tab_bar = { fg = "#80828c", bg = "#ebebec" }
 tab_shown = { fg = "#50525b", bg = "#fafafa" }

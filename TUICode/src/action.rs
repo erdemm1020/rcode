@@ -131,7 +131,11 @@ pub enum Action {
     /// Tabs of the focused pane.
     ActivateTab(usize),
     CloseTab(usize),
+    /// Makes the temporary tab stay.
+    KeepTab,
     ExplorerClick(usize),
+    /// Double click in the explorer: the file stays open.
+    ExplorerKeep(usize),
     ExplorerScroll(isize),
     PaletteClick(usize),
 }
@@ -176,6 +180,7 @@ impl Action {
         "next_pane" => NextPane,
         "prev_pane" => PrevPane,
         "close_pane" => ClosePane,
+        "keep_tab" => KeepTab,
         "new_file" => NewFile,
         "new_folder" => NewFolder,
         "rename" => Rename,

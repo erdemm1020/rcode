@@ -1,4 +1,5 @@
 use super::Document;
+use std::ops::Range;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Motion {
@@ -148,6 +149,22 @@ impl Document {
         }
         self.set_cursor(from, false);
         self.set_cursor(to, true);
+    }
+
+    /// The name containing the char at `pos`.
+    pub fn word_at(&self, pos: usize) -> Option<Range<usize>> {
+        let word = |at: usize| class(self.rope.char(at)) == Class::Word;
+        if pos >= self.rope.len_chars() || !word(pos) {
+            return None;
+        }
+        let (mut from, mut to) = (pos, pos + 1);
+        while from > 0 && word(from - 1) {
+            from -= 1;
+        }
+        while to < self.rope.len_chars() && word(to) {
+            to += 1;
+        }
+        Some(from..to)
     }
 
     /// Selects the whole line containing `pos`, line ending included.

@@ -27,6 +27,8 @@ pub struct Options {
     pub other: Option<PathBuf>,
     /// Do not answer this method until the editor sends the next message.
     pub delay: Option<&'static str>,
+    /// Nothing has a definition.
+    pub nowhere: bool,
 }
 
 pub type Shared = Arc<Mutex<Log>>;
@@ -178,6 +180,7 @@ fn serve(
                 }
                 Some(item)
             }
+            "textDocument/definition" if options.nowhere => Some(json!([])),
             "textDocument/definition" => {
                 let path = options.other.as_ref().unwrap();
                 let place = json!({"line": 1, "character": 4});

@@ -5,6 +5,7 @@ pub mod fsops;
 mod layout;
 pub mod palette;
 mod paths;
+mod preview;
 
 pub use layout::{Axis, Border};
 pub use paths::{identity, slashed, without_verbatim};
@@ -27,6 +28,8 @@ pub struct View {
     pub top: usize,
     /// First visible column.
     pub left: usize,
+    /// The revision of the document when shown in a temporary tab.
+    preview: Option<u64>,
 }
 
 #[derive(Default)]
@@ -143,7 +146,7 @@ impl Workspace {
         }
         let id = self.next_id();
         if let Some(pane) = self.panes.get_mut(&self.active) {
-            pane.views.push(View { id, doc, top: 0, left: 0 });
+            pane.views.push(View { id, doc, top: 0, left: 0, preview: None });
             pane.active = pane.views.len() - 1;
         }
         self.refocus();
@@ -206,7 +209,7 @@ impl Workspace {
         let doc = self.add(doc);
         let id = self.next_id();
         if let Some(pane) = self.panes.get_mut(&self.active) {
-            pane.views.push(View { id, doc, top: 0, left: 0 });
+            pane.views.push(View { id, doc, top: 0, left: 0, preview: None });
         }
         doc
     }
@@ -274,7 +277,7 @@ impl Workspace {
     /// Opens a second pane on the same document and focuses it.
     pub fn split(&mut self, axis: Axis) {
         let mut view = self.view().clone();
-        view.id = self.next_id();
+        (view.id, view.preview) = (self.next_id(), None);
         let pane = self.next_id();
         self.tree.split(self.active, pane, axis);
         self.panes.insert(pane, Pane { views: vec![view], active: 0 });

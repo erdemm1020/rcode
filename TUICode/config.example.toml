@@ -10,6 +10,7 @@ auto_close = true      # ferme parenthèses, accolades, crochets et guillemets
 auto_indent = true     # indente après une accolade, aligne celle qui ferme
 autosave = false       # enregistre les fichiers après une pause dans la frappe
 autosave_delay = 2     # secondes sans frappe avant l'enregistrement (1 à 60)
+preview_tabs = true    # simple clic dans l'explorateur : onglet temporaire (en italique)
 controls = "classic"   # classic (souris, Ctrl+S...) ou vim
 
 # Suggestions écrites par Claude, en gris après le curseur (Tab accepte, Échap refuse).

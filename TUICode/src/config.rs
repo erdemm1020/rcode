@@ -139,6 +139,8 @@ pub struct Editor {
     pub autosave: bool,
     /// Seconds without typing before an automatic save.
     pub autosave_delay: u32,
+    /// A single click in the explorer opens a temporary tab.
+    pub preview_tabs: bool,
     /// `classic` or `vim`.
     pub controls: String,
 }
@@ -154,6 +156,7 @@ impl Default for Editor {
             auto_indent: true,
             autosave: false,
             autosave_delay: 2,
+            preview_tabs: true,
             controls: "classic".into(),
         }
     }

@@ -48,16 +48,31 @@ impl App {
             self.show_folder(path);
             return false;
         }
+        self.activate(path, false)
+    }
+
+    /// Looks at a file in a temporary tab.
+    pub(super) fn preview_path(&mut self, path: &Path) {
+        self.activate(path, true);
+    }
+
+    fn activate(&mut self, path: &Path, preview: bool) -> bool {
         if let Some(doc) = self.workspace.find(path) {
-            self.workspace.show(doc);
-        } else if is_image(path) {
-            if !path.is_file() {
-                self.notify(&format!("Image introuvable : {}", path.display()));
-                return false;
+            match preview {
+                true => self.workspace.show_preview(doc),
+                false => self.workspace.show(doc),
             }
-            self.workspace.open(Document::picture(path));
         } else {
-            match Document::open(path) {
+            let read = match is_image(path) {
+                true if !path.is_file() => {
+                    self.notify(&format!("Image introuvable : {}", path.display()));
+                    return false;
+                }
+                true => Ok(Document::picture(path)),
+                false => Document::open(path),
+            };
+            match read {
+                Ok(doc) if preview => self.workspace.open_preview(doc),
                 Ok(doc) => self.workspace.open(doc),
                 Err(e) => {
                     self.notify(&format!("Impossible d'ouvrir {} : {e}", path.display()));

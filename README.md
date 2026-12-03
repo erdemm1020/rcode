@@ -7,7 +7,10 @@
 - Souris et raccourcis classiques, ou mode Vim
 - Explorateur, onglets, écrans divisés, palette de commandes, terminal intégré
 - Coloration Tree-sitter : C, C++, Rust, JavaScript, TypeScript, TSX, Python, C#, Markdown, YAML
-- Serveurs de langage : complétion, erreurs, définition, références, renommage
+- Serveurs de langage : complétion, erreurs, définition, références, renommage ; `Ctrl` + clic
+  sur un nom mène à sa définition
+- Onglets temporaires, comme dans VS Code : un clic dans l'explorateur montre le fichier, un
+  double clic le garde
 - Recherche de fichiers et de texte dans le projet, Git (branche, lignes modifiées, diff)
 - Images (PNG, JPEG, GIF, WebP, BMP), réglages en TOML ou à l'écran, thèmes
 - Suggestions de code écrites par Claude, en option (voir plus bas : le code est envoyé à Anthropic)
@@ -83,10 +86,23 @@ désactiver les icônes avec `[ui] icons = false`.
 | `F7` / `F8` / `F4` | Diviser à droite / en bas / changer de panneau |
 | `Ctrl+Espace` | Complétion |
 | `F12` / `Maj+F12` / `F2` | Définition / références / renommer |
+| `Ctrl` (ou `Alt`) + clic | Aller à la définition ; sur la définition : les références |
+| `Ctrl+T` | Revenir après un saut |
 | `F9` | Diagnostic suivant |
 | `Ctrl+G` | Diff Git |
 
 Certains terminaux gardent des raccourcis pour eux. Tous se changent dans la configuration.
+
+## Souris
+
+- **`Ctrl` + survol** : un nom dont la définition est connue est souligné ; un clic y mène. `Alt`
+  fait la même chose. Il faut le serveur du langage (voir plus bas). Un terminal ne signale pas
+  la touche seule : le soulignement suit les mouvements de la souris.
+- **Un clic dans l'explorateur** ouvre un onglet temporaire (titre en italique), remplacé par le
+  fichier suivant. Il reste après un double clic (sur le fichier ou sur l'onglet), `Entrée` dans
+  l'explorateur, une modification, ou `F1`, « Onglet : garder ouvert ». Pour ne pas en avoir :
+  `[editor] preview_tabs = false`, ou « Explorateur : aperçu temporaire au simple clic » dans les
+  réglages.
 
 ## Configuration
 
@@ -127,7 +143,8 @@ par le programme `curl` du système.
 
 ## Serveurs de langage
 
-rcode les utilise s'ils sont installés et dans le `PATH` :
+rcode les utilise s'ils sont installés et dans le `PATH` (avec rustup :
+`rustup component add rust-analyzer`) :
 
 | Langage | Serveur |
 |---|---|

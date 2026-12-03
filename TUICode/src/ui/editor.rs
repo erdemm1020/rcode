@@ -29,6 +29,7 @@ pub fn draw(buf: &mut Buffer, app: &App, pane: &PaneArea, focused: bool) -> Opti
     let problems = app.problems(tab.doc);
     let changes = app.git_marks(tab.doc);
     let icons_on = app.config().ui.icons;
+    let link = app.link().filter(|l| l.0 == pane.pane).map(|l| l.1);
     let mut cursor = None;
 
     for (row, y) in (area.top()..area.bottom()).enumerate() {
@@ -133,6 +134,9 @@ pub fn draw(buf: &mut Buffer, app: &App, pane: &PaneArea, focused: bool) -> Opti
                     style = style.patch(theme.search_match);
                 }
                 style = underline(idx, style);
+                if link.as_ref().is_some_and(|l| l.contains(&(start + idx))) {
+                    style = style.patch(theme.link);
+                }
                 if g != "\t" && col >= tab.left && col + w <= tab.left + width {
                     buf.set_stringn(x_of(col), y, symbol(g), w, style);
                 } else {

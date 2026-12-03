@@ -26,6 +26,13 @@ saisie / LSP / PTY / Git / recherche  (threads)
 - `text/` ne dépend ni de ratatui ni de crossterm.
 - Un document peut être affiché par plusieurs vues : `Document::focus_view` donne à chacune
   son curseur ; toute modification passe par `Document::mutate`, qui décale les autres.
+- Onglet temporaire (`editor.preview_tabs`, `workspace/preview.rs`) : seul un clic dans
+  l'explorateur en crée un, un seul par panneau. `View` garde la révision à l'ouverture : toute
+  modification le rend définitif sans code de plus. Double clic (explorateur ou onglet),
+  `Entrée` dans l'explorateur et `keep_tab` le gardent.
+- Liens (`app/link.rs`) : `Ctrl` ou `Alt` + survol demande la définition (`Ask::Hover`, erreurs
+  muettes, la demande précédente est annulée) et ne souligne que si le serveur en a une. La
+  définition demandée sur la définition elle-même liste les références.
 - Syntaxe : `Document` journalise ses changements (`take_edits`), l'arbre est corrigé aussitôt,
   le worker reparse un clone du rope ; un résultat en retard est recalé puis rafraîchi.
 - Langages et thèmes de l'utilisateur : `languages/<nom>.toml` et `themes/<nom>.toml` dans le
@@ -99,12 +106,12 @@ src/
   text/           document, édition, batch, mouvements, historique, recherche, fichiers, colonnes,
                   smart (fermeture automatique, indentation)
   app/            état (mod), dispatch, editor, files, filetree, find, prompt, palette,
-                  view (géométrie, défilement), mouse, tui, syntax (synchronisation, messages),
+                  view (géométrie, défilement), mouse, link, tui, syntax (synchronisation, messages),
                   code (requêtes, réponses, diagnostics), completion, navigate, rename, terminal,
                   search, git, resize, watch (fichiers changés sur le disque), pictures,
                   vim, settings
   ui/             editor, tabs, explorer, palette, completion, terminal, bars (état, saisie)
-  workspace/      modèle sans état d'interface : documents, panneaux, onglets (mod, close),
+  workspace/      modèle sans état d'interface : documents, panneaux, onglets (mod, close, preview),
                   layout (arbre des divisions), paths, explorer, fsops, palette (commandes)
   syntax/         grammar, language (registre), parse, highlight, state, worker
   lsp/            connection, transport, client (un serveur), manager (documents),
@@ -183,6 +190,9 @@ Toute autre dépendance doit être justifiée. Dépendance ajoutée à la phase 
 - Lecture des dossiers et opérations sur fichiers synchrones.
 - Suppression définitive (pas de corbeille), toujours confirmée.
 - Onglets non réorganisables.
+- Liens : le terminal ne signale pas la touche seule, le soulignement n'apparaît ou ne disparaît
+  qu'au mouvement de la souris, au clic ou à la frappe suivante. Sans serveur de langage, rien.
+- Onglet temporaire : un fichier rechargé depuis le disque devient définitif.
 - Recherche et « tout remplacer » synchrones (10 Mo : ~60 ms et ~150 ms).
 - Une ligne unique de 10 Mo : ~90 ms par déplacement en fin de ligne.
 - Pas de retour à la ligne automatique, pas de regex.

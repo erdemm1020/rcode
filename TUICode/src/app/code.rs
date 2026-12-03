@@ -3,8 +3,8 @@ use super::App;
 use super::Focus;
 use crate::action::Action;
 use crate::lsp::position::{Encoding, from_position};
-use crate::lsp::{Ask, Event, Manager, TextChange};
-use crate::workspace::DocId;
+use crate::lsp::{Ask, Event, Location, Manager, TextChange};
+use crate::workspace::{DocId, identity};
 use ropey::Rope;
 use std::collections::HashMap;
 use std::ops::Range;
@@ -38,6 +38,8 @@ pub(super) enum Request {
     References {
         doc: DocId,
     },
+    /// Whether the name under the pointer has a definition.
+    Hover,
     /// The revision of every document when renaming was asked.
     Rename {
         revisions: Vec<(DocId, u64)>,
@@ -133,6 +135,18 @@ impl App {
         }
     }
 
+    /// True when `place` is the name the cursor is on.
+    fn is_at(&self, place: &Location, encoding: Encoding) -> bool {
+        let doc = self.doc();
+        if doc.path().is_none_or(|p| identity(p) != identity(&place.path)) {
+            return false;
+        }
+        let cursor = doc.cursor();
+        let word = doc.word_at(cursor).or_else(|| doc.word_at(cursor.checked_sub(1)?));
+        let there = from_position(doc.rope(), place.position, encoding);
+        word.is_some_and(|w| w.contains(&there))
+    }
+
     /// Sends a request about the cursor.
     fn ask_server(&mut self, ask: Ask) {
         self.sync_documents();
@@ -183,6 +197,10 @@ impl App {
                     Some(Request::Definition { doc }) if doc == self.view().doc => {
                         match &locations[..] {
                             [] => self.notify("Aucune définition trouvée"),
+                            // Already there: show who uses it instead.
+                            [one] if self.is_at(one, encoding) => {
+                                self.ask_server(Ask::References);
+                            }
                             [one] => self.jump(&one.path, one.position, encoding),
                             _ => self.list_places(locations, encoding),
                         }
@@ -193,6 +211,7 @@ impl App {
                             false => self.list_places(locations, encoding),
                         }
                     }
+                    Some(Request::Hover) => self.link_answer(ticket, !locations.is_empty()),
                     _ => {}
                 }
             }

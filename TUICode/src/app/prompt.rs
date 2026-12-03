@@ -204,6 +204,8 @@ impl App {
             | ActivateTab(_)
             | CloseTab(_)
             | ExplorerClick(_)
+            | ExplorerKeep(_)
+            | KeepTab
             | ActivateTerminal(_)
             | CloseTerminalTab(_)
             | NewTerminal => {

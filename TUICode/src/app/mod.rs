@@ -8,6 +8,7 @@ mod files;
 mod filetree;
 mod find;
 mod git;
+mod link;
 mod mouse;
 mod navigate;
 mod palette;
@@ -100,6 +101,8 @@ pub struct App {
     /// Language servers and what is expected from them.
     code: code::Code,
     popup: Option<Completion>,
+    /// The name under the pointer while Ctrl is held.
+    link: Option<link::Link>,
     /// Ticket of the completion request still wanted.
     awaited: Option<u64>,
     /// A completion to request after synchronisation: trigger and "asked by hand".
@@ -145,6 +148,7 @@ impl App {
             theme,
             code: Default::default(),
             popup: None,
+            link: None,
             awaited: None,
             wanted: None,
         };
@@ -265,6 +269,9 @@ impl App {
     pub fn handle(&mut self, event: Event) {
         let before = (self.view().doc, self.doc().revision());
         let typing = matches!(event, Event::Key(_) | Event::Paste(_));
+        if matches!(event, Event::Key(_) | Event::Paste(_) | Event::Resize(..)) {
+            self.link = None;
+        }
         let action = match event {
             Event::Key(key) if key.kind != KeyEventKind::Release => {
                 self.status.clear();

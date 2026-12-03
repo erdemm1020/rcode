@@ -103,17 +103,39 @@ impl App {
         }
     }
 
+    /// Opens the selected file for good, or toggles the selected folder.
     fn open_selected(&mut self) {
-        if let Some(file) = self.tree.as_mut().and_then(Explorer::toggle) {
-            self.open_path(&file);
+        if let Some(file) = self.tree.as_mut().and_then(Explorer::toggle)
+            && self.open_path(&file)
+        {
+            self.workspace.keep_tab();
         }
     }
 
-    pub(super) fn click_tree(&mut self, row: usize) {
-        let Some(tree) = self.tree.as_mut() else { return };
+    /// Selects a row of the explorer; false past the last one.
+    fn select_row(&mut self, row: usize) -> bool {
+        let Some(tree) = self.tree.as_mut() else { return false };
         self.focus = Focus::Explorer;
-        if row < tree.rows().len() {
+        let found = row < tree.rows().len();
+        if found {
             tree.select(row);
+        }
+        found
+    }
+
+    pub(super) fn click_tree(&mut self, row: usize) {
+        if self.select_row(row)
+            && let Some(file) = self.tree.as_mut().and_then(Explorer::toggle)
+        {
+            match self.config.editor.preview_tabs {
+                true => self.preview_path(&file),
+                false => _ = self.open_path(&file),
+            }
+        }
+    }
+
+    pub(super) fn keep_from_tree(&mut self, row: usize) {
+        if self.select_row(row) {
             self.open_selected();
         }
     }

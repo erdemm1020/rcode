@@ -19,7 +19,7 @@ impl Workspace {
         })
     }
 
-    fn remove_view(&mut self, pane_id: PaneId, index: usize) {
+    pub(super) fn remove_view(&mut self, pane_id: PaneId, index: usize) {
         let Some(pane) = self.panes.get_mut(&pane_id) else { return };
         let view = pane.views.remove(index);
         if index < pane.active {

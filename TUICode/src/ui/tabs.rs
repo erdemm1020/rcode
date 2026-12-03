@@ -6,6 +6,7 @@ use crate::text::Document;
 use crate::workspace::{Pane, View};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
+use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use unicode_width::UnicodeWidthStr;
 
@@ -72,7 +73,12 @@ pub fn draw(buf: &mut Buffer, app: &App, area: &PaneArea, focused: bool) {
             spans.push(Span::styled(format!("{icon} "), style.fg(color)));
         }
         let mark = if doc.is_modified() { "●" } else { "×" };
-        spans.push(Span::raw(format!("{title} {mark} ")));
+        let slant = match app.workspace().is_preview(view) {
+            true => Modifier::ITALIC,
+            false => Modifier::empty(),
+        };
+        spans.push(Span::styled(title, Style::new().add_modifier(slant)));
+        spans.push(Span::raw(format!(" {mark} ")));
         let slot = Rect { x: hit.start, width: hit.end - hit.start, ..area.tabs };
         row(buf, slot, Line::from(spans), style);
     }

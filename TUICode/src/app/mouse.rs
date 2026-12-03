@@ -21,6 +21,14 @@ pub(super) struct State {
     resizing: Option<Handle>,
     /// Pane, position, time and count of the last click.
     click: Option<(PaneId, usize, Instant, u8)>,
+    /// The tab or explorer row last clicked, and when.
+    entry: Option<(Entry, Instant)>,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Entry {
+    Tab(PaneId, usize),
+    Row(usize),
 }
 
 /// `(lines, columns)` of a wheel event.
@@ -43,6 +51,10 @@ impl App {
     pub(super) fn mouse_action(&mut self, event: MouseEvent) -> Option<Action> {
         use MouseEventKind as K;
         let at = (event.column, event.row).into();
+        match event.kind {
+            K::Moved => self.point_at(event),
+            _ => self.link = None,
+        }
         if self.mouse.resizing.is_some() {
             return match event.kind {
                 K::Drag(MouseButton::Left) => {
@@ -115,7 +127,11 @@ impl App {
             K::Down(MouseButton::Left) if on_tree => {
                 let tree = self.explorer()?;
                 let row = usize::from(event.row - self.screen().explorer.y);
-                Some(Action::ExplorerClick(tree.top + row))
+                let index = tree.top + row;
+                Some(match self.clicked_twice(Entry::Row(index)) {
+                    true => Action::ExplorerKeep(index),
+                    false => Action::ExplorerClick(index),
+                })
             }
             K::Down(button @ (MouseButton::Left | MouseButton::Middle)) => {
                 let area = pane?;
@@ -124,9 +140,12 @@ impl App {
                         area.hits.iter().find(|h| (h.start..h.end).contains(&event.column))?;
                     let (index, cross) = (hit.index, hit.close == event.column);
                     self.dispatch(Action::FocusPane(area.pane));
-                    Some(match cross || button == MouseButton::Middle {
-                        true => Action::CloseTab(index),
-                        false => Action::ActivateTab(index),
+                    Some(if cross || button == MouseButton::Middle {
+                        Action::CloseTab(index)
+                    } else if self.clicked_twice(Entry::Tab(area.pane, index)) {
+                        Action::KeepTab
+                    } else {
+                        Action::ActivateTab(index)
                     })
                 } else if button == MouseButton::Left {
                     self.press(&area, event)
@@ -136,6 +155,16 @@ impl App {
             }
             _ => None,
         }
+    }
+
+    /// True for the second click of a double click on a tab or explorer row.
+    fn clicked_twice(&mut self, entry: Entry) -> bool {
+        let last = self.mouse.entry.take();
+        let twice = last.is_some_and(|(e, at)| e == entry && at.elapsed() < DOUBLE_CLICK);
+        if !twice {
+            self.mouse.entry = Some((entry, Instant::now()));
+        }
+        twice
     }
 
     /// What dragging from this cell would resize: a line, or the empty part of
