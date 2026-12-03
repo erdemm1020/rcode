@@ -1,5 +1,6 @@
 //! The context menu, floating beside the pointer.
 use super::row;
+use super::settings::cut;
 use crate::app::{App, Menu};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
@@ -50,9 +51,10 @@ pub fn draw(buf: &mut Buffer, app: &App, menu: &Menu, frame: Rect) {
             (false, false) => theme.popup.patch(theme.hint),
         };
         let aside = if selected { style } else { style.patch(theme.hint) };
-        let used = entry.label.width() + entry.shortcut.width() + 4;
+        let label = cut(&entry.label, inner.saturating_sub(entry.shortcut.width() + 4));
+        let used = label.width() + entry.shortcut.width() + 4;
         let spans = vec![
-            Span::raw(format!("  {}", entry.label)),
+            Span::raw(format!("  {label}")),
             Span::raw(" ".repeat(inner.saturating_sub(used))),
             Span::styled(format!("{}  ", entry.shortcut), aside),
         ];

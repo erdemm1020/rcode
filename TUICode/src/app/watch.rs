@@ -6,6 +6,8 @@ impl App {
     /// they hold unsaved work, and refreshes the explorer. True when something
     /// has to be redrawn.
     pub fn tick(&mut self) -> bool {
+        let formatted = self.formatting_tick();
+        self.save_session();
         let (mut reloaded, mut warnings) = (Vec::new(), Vec::new());
         let current = self.view().doc;
         let mut stale_popup = false;
@@ -48,7 +50,7 @@ impl App {
         }
         let saved = self.autosave();
         self.tick_git();
-        let changed = tree || saved || !reloaded.is_empty() || !warnings.is_empty();
+        let changed = formatted || tree || saved || !reloaded.is_empty() || !warnings.is_empty();
         if !reloaded.is_empty() {
             self.notify(&format!("Rechargé : {}", reloaded.join(", ")));
             self.view.follow = true;

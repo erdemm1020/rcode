@@ -158,7 +158,11 @@ impl App {
             Command::Write(Some(path)) => self.save_to(path),
             Command::WriteAll => self.save_all(),
             Command::WriteQuit => {
-                self.save();
+                // Quitting cannot wait for a formatting.
+                match self.doc().path().is_some() && !self.doc().changed_on_disk() {
+                    true if !self.doc().is_read_only() => self.write(None),
+                    _ => self.save(),
+                }
                 if self.prompt.is_none() && !self.doc().is_modified() {
                     self.vim_quit(false);
                 }

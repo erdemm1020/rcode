@@ -6,6 +6,8 @@ pub struct Session {
     pub id: usize,
     /// Short name of the program.
     pub name: String,
+    /// Claude Code, shown on the right.
+    pub claude: bool,
     pub screen: Screen,
     pub pty: Pty,
 }
@@ -29,9 +31,19 @@ impl Panel {
         self.sessions.is_empty()
     }
 
-    /// Terminals with a command running.
+    /// Terminals whose closing would interrupt something.
     pub fn busy(&self) -> usize {
-        self.sessions.iter().filter(|s| s.pty.busy()).count()
+        self.sessions.iter().filter(|s| s.claude || s.pty.busy()).count()
+    }
+
+    /// True when what is shown belongs on the right.
+    pub fn on_side(&self) -> bool {
+        self.visible && self.current().is_some_and(|s| s.claude)
+    }
+
+    /// The first terminal that is, or is not, Claude Code.
+    pub fn find(&self, claude: bool) -> Option<usize> {
+        self.sessions.iter().position(|s| s.claude == claude)
     }
 
     pub fn current(&self) -> Option<&Session> {
@@ -79,10 +91,13 @@ impl Panel {
         }
     }
 
-    /// Gives every terminal the size of the panel.
+    /// Gives the size of the panel to the terminals shown in that place.
     pub fn resize(&mut self, rows: u16, cols: u16) {
-        self.size = Some((rows, cols));
-        for session in &mut self.sessions {
+        let side = self.current().is_some_and(|s| s.claude);
+        if !side {
+            self.size = Some((rows, cols));
+        }
+        for session in self.sessions.iter_mut().filter(|s| s.claude == side) {
             let (r, c) = session.screen.vt().size();
             if (r.get(), c.get()) != (rows.max(2), cols.max(2)) {
                 session.screen.resize(rows, cols);

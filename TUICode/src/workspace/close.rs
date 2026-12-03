@@ -84,6 +84,36 @@ impl Workspace {
         kept
     }
 
+    /// Takes the focused tab to `index` of `pane`, which gets the focus. A pane
+    /// already showing the document only needs to show that tab.
+    pub fn move_tab(&mut self, pane: PaneId, index: usize) {
+        self.keep_tab();
+        let (from, here) = (self.active, self.pane().active);
+        if pane == from {
+            let Some(own) = self.panes.get_mut(&pane) else { return };
+            let to = index.min(own.views.len() - 1);
+            let view = own.views.remove(here);
+            own.views.insert(to, view);
+            own.active = to;
+            return;
+        }
+        let view = self.view().clone();
+        let Some(target) = self.panes.get_mut(&pane) else { return };
+        match target.position(view.doc) {
+            Some(existing) => target.active = existing,
+            None => {
+                let to = index.min(target.views.len());
+                // Its own number: the source view is forgotten below.
+                self.last_id += 1;
+                target.views.insert(to, super::View { id: self.last_id, ..view });
+                target.active = to;
+            }
+        }
+        self.active = pane;
+        self.remove_view(from, here);
+        self.settle();
+    }
+
     /// Closes every tab showing `doc`.
     pub fn remove_document(&mut self, doc: DocId) {
         for pane in self.pane_ids() {

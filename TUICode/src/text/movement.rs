@@ -66,7 +66,24 @@ impl Document {
         self.set_cursor(target, extend);
     }
 
+    /// Up and down among the rows of folded lines.
+    fn move_rows(&mut self, delta: isize, extend: bool, room: usize) {
+        let (line, row, column) = self.visual_row(self.head, room);
+        let goal = self.goal_col.unwrap_or(column);
+        let (to_line, to_row) = self.step_rows((line, row), delta, room);
+        let target = match (to_line, to_row) == (line, row) {
+            true if delta < 0 => 0,
+            true => self.rope.len_chars(),
+            false => self.pos_in_row(to_line, to_row, goal, room),
+        };
+        self.set_cursor(target, extend);
+        self.goal_col = Some(goal);
+    }
+
     fn move_vertical(&mut self, delta: isize, extend: bool) {
+        if let Some(room) = self.wrap {
+            return self.move_rows(delta, extend, room);
+        }
         let goal = self.goal_col.unwrap_or_else(|| self.visual_col(self.head));
         let line = self.line_of(self.head);
         let last = self.rope.len_lines() - 1;

@@ -3,7 +3,10 @@ mod bars;
 mod completion;
 mod editor;
 mod explorer;
+mod git_panel;
 mod image;
+mod info;
+mod market;
 mod menu;
 mod palette;
 mod settings;
@@ -64,14 +67,28 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
         Constraint::Min(0),
     ])
     .areas(main);
-    // The terminal sits under the editors, leaving them a few rows.
-    let panel_height = match app.terminals().visible {
-        true => app.terminal_height().min(rest.height.saturating_sub(3)),
-        false => 0,
-    };
+    // A shell sits under the editors, leaving them a few rows; Claude Code on
+    // their right.
     let dock = rest;
-    let [rest, panel] =
-        Layout::vertical([Constraint::Min(0), Constraint::Length(panel_height)]).areas(rest);
+    let side = app.terminals().on_side();
+    let (rest, terminal_edge, panel) = if side {
+        let width = app.side_width(dock.width);
+        let [rest, edge, panel] = Layout::horizontal([
+            Constraint::Min(0),
+            Constraint::Length(width.min(1)),
+            Constraint::Length(width),
+        ])
+        .areas(dock);
+        (rest, edge, panel)
+    } else {
+        let height = match app.terminals().visible {
+            true => app.terminal_height().min(dock.height.saturating_sub(3)),
+            false => 0,
+        };
+        let [rest, panel] =
+            Layout::vertical([Constraint::Min(0), Constraint::Length(height)]).areas(dock);
+        (rest, Rect::default(), panel)
+    };
     let terminal_bar = Rect { height: panel.height.min(1), ..panel };
     let terminal_area = Rect {
         y: panel.y + terminal_bar.height,
@@ -83,6 +100,7 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
     let mut separators: Vec<Rect> =
         borders.iter().filter(|b| b.axis == Axis::Row).map(|b| b.rect).collect();
     separators.push(edge);
+    separators.push(terminal_edge);
     let (popup, list) = match app.palette() {
         Some(p) => palette::areas(frame.area(), p),
         None => Default::default(),
@@ -95,10 +113,14 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
         completion: Rect::default(),
         menu: Rect::default(),
         settings: Default::default(),
+        market: Default::default(),
+        git: Default::default(),
+        info: Rect::default(),
         terminal_bar,
         terminal_tabs: terminal_tabs.clone(),
         terminal_new,
         terminal: terminal_area,
+        terminal_edge,
         body: main,
         dock,
         editors: rest,
@@ -136,7 +158,7 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
             cursor = position;
         }
     }
-    if panel_height > 0 {
+    if panel.height > 0 {
         let bar = (terminal_bar, &terminal_tabs[..], terminal_new);
         let position = terminal::draw(frame.buffer_mut(), app, bar, terminal_area);
         if app.terminal_focused() {
@@ -152,6 +174,12 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
     if let Some(c) = app.completion() {
         completion::draw(frame.buffer_mut(), app, c, popup_area);
     }
+    let anchored = app.info().zip(app.info_anchor());
+    let info_area = anchored.map_or_else(Rect::default, |(i, at)| info::area(i, at, main));
+    app.set_info_area(info_area);
+    if let Some(i) = app.info() {
+        info::draw(frame.buffer_mut(), app, i, info_area);
+    }
     bars::status(frame, app, status);
     if let Some(p) = app.prompt() {
         cursor = bars::prompt(frame, app, p, prompt);
@@ -164,6 +192,19 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
     if let Some(w) = app.settings() {
         let whole = frame.area();
         cursor = settings::draw(frame.buffer_mut(), app, w, whole);
+    }
+    let themes = app.market().map_or_else(Default::default, |_| market::areas(frame.area()));
+    app.set_market_areas(themes);
+    if let Some(w) = app.market() {
+        let whole = frame.area();
+        cursor = market::draw(frame.buffer_mut(), app, w, whole);
+    }
+    let (git, scroll) =
+        app.git_panel().map_or_else(Default::default, |p| git_panel::areas(frame.area(), p));
+    app.set_git_areas(git, scroll);
+    if let Some(p) = app.git_panel() {
+        let whole = frame.area();
+        cursor = git_panel::draw(frame.buffer_mut(), app, p, whole);
     }
     let menu_area = app.menu().map_or_else(Rect::default, |m| menu::area(m, frame.area()));
     app.set_menu_area(menu_area);

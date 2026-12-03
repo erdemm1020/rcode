@@ -40,7 +40,7 @@ impl Status {
 
 /// Runs git in `dir`. Nothing the repository configures may start a program
 /// on its own, and no lock is taken that would disturb the user's commands.
-fn git(dir: &Path, args: &[&str]) -> Option<Output> {
+pub(super) fn git(dir: &Path, args: &[&str]) -> Option<Output> {
     Command::new("git")
         .arg("--no-optional-locks")
         .args(["-c", "core.fsmonitor=false", "-c", "core.quotepath=false"])
@@ -55,7 +55,7 @@ fn git(dir: &Path, args: &[&str]) -> Option<Output> {
 }
 
 /// The output of a successful command.
-fn read(dir: &Path, args: &[&str]) -> Option<String> {
+pub(super) fn read(dir: &Path, args: &[&str]) -> Option<String> {
     let output = git(dir, args).filter(|o| o.status.success())?;
     String::from_utf8(output.stdout).ok()
 }

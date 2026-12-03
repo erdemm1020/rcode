@@ -11,6 +11,10 @@ auto_indent = true     # indente après une accolade, aligne celle qui ferme
 autosave = false       # enregistre les fichiers après une pause dans la frappe
 autosave_delay = 2     # secondes sans frappe avant l'enregistrement (1 à 60)
 preview_tabs = true    # simple clic dans l'explorateur : onglet temporaire (en italique)
+format_on_save = false # formater avec le serveur de langage avant Ctrl+S
+word_wrap = false      # replier les longues lignes (Alt+Z)
+color_preview = true   # montrer les couleurs écrites en CSS, HTML et JavaScript
+restore_session = true # rouvrir un dossier avec ses onglets et ses divisions
 controls = "classic"   # classic (souris, Ctrl+S...) ou vim
 
 # Suggestions écrites par Claude, en gris après le curseur (Tab accepte, Échap refuse).
@@ -29,10 +33,12 @@ theme = "one-dark"     # one-dark, one-light, terminal, ou un fichier de themes/
 [explorer]
 width = 30             # 10 à 100
 show_hidden = true     # fichiers commençant par un point
+use_trash = true       # supprimer vers la corbeille ; false : suppression définitive
 
 [lsp]
 enabled = true         # serveurs de langage (voir languages/*.toml)
 auto_complete = true   # false : complétion sur Ctrl+Espace seulement
+hover = true            # informations quand la souris s'arrête sur un nom
 
 [git]
 enabled = true         # branche, fichiers et lignes modifiés, diff
@@ -46,6 +52,8 @@ shell = ""             # vide : votre shell habituel
 
 # Raccourcis : "touche" = "action". L'action "none" retire un raccourci.
 # Modificateurs : ctrl, alt, shift. Actions : voir src/action.rs.
+claude = "claude"      # Claude Code, ouvert à droite avec Alt+C
+
 [keys]
 # "ctrl+d" = "delete"
 # "ctrl+h" = "none"

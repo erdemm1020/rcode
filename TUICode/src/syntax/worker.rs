@@ -1,5 +1,5 @@
 //! The parsing thread.
-use super::{Grammar, SyntaxError, Tree, errors, parse_within};
+use super::{Grammar, Layer, SyntaxError, Tree, errors, layers, parse_within};
 use ropey::Rope;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -24,6 +24,7 @@ pub(super) struct Job {
 pub(super) struct Outcome {
     pub grammar: Arc<Grammar>,
     pub tree: Tree,
+    pub layers: Vec<Layer>,
     pub errors: Vec<SyntaxError>,
 }
 
@@ -50,7 +51,8 @@ pub(super) fn spawn(reply: impl Fn(Parsed) + Send + 'static) -> Sender<Job> {
                 let tree = parse_within(&grammar, &job.rope, job.old.as_ref(), budget.into());
                 tree.map(|tree| {
                     let errors = errors(&tree);
-                    Outcome { grammar, tree, errors }
+                    let layers = layers(&grammar, &tree, &job.rope);
+                    Outcome { grammar, tree, layers, errors }
                 })
             });
             reply(Parsed { doc: job.doc, ticket: job.ticket, result });

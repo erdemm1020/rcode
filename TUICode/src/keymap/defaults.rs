@@ -11,6 +11,8 @@ pub(super) const EDITOR: &[(&str, &str)] = &[
     ("ctrl+pagedown", "next_file"),
     ("f6", "next_file"),
     ("ctrl+pageup", "prev_file"),
+    ("ctrl+shift+pagedown", "move_tab_right"),
+    ("ctrl+shift+pageup", "move_tab_left"),
     ("shift+f6", "prev_file"),
     ("ctrl+z", "undo"),
     ("ctrl+y", "redo"),
@@ -38,6 +40,10 @@ pub(super) const EDITOR: &[(&str, &str)] = &[
     ("esc", "cancel"),
     ("f1", "palette"),
     ("ctrl+g", "git_diff"),
+    ("alt+g", "git_panel"),
+    ("alt+z", "toggle_wrap"),
+    ("alt+c", "claude_code"),
+    ("alt+shift+c", "send_to_claude"),
     ("alt+down", "next_change"),
     ("alt+up", "prev_change"),
     ("ctrl+p", "find_file"),
@@ -62,6 +68,11 @@ pub(super) const EDITOR: &[(&str, &str)] = &[
     ("shift+f10", "context_menu"),
     ("ctrl+,", "settings"),
     ("shift+f1", "settings"),
+    ("alt+t", "theme_market"),
+    ("alt+k", "show_info"),
+    ("alt+shift+f", "format_document"),
+    ("ctrl+.", "quick_fix"),
+    ("alt+enter", "quick_fix"),
     ("ctrl+alt+right", "wider"),
     ("ctrl+alt+left", "narrower"),
     ("ctrl+alt+up", "taller"),
@@ -120,8 +131,14 @@ pub(super) const EXPLORER: &[(&str, &str)] = &[
     (".", "toggle_hidden"),
 ];
 
-pub(super) const LIST: &[(&str, &str)] =
-    &[("enter", "confirm"), ("ctrl+t", "toggle_case"), ("alt+c", "toggle_case")];
+pub(super) const LIST: &[(&str, &str)] = &[
+    ("enter", "confirm"),
+    ("ctrl+t", "toggle_case"),
+    ("alt+c", "toggle_case"),
+    ("ctrl+r", "replace"),
+    ("ctrl+h", "replace"),
+    ("alt+enter", "replace_all"),
+];
 
 pub(super) const TERMINAL: &[(&str, &str)] = &[
     ("ctrl+j", "toggle_terminal"),
@@ -134,6 +151,7 @@ pub(super) const TERMINAL: &[(&str, &str)] = &[
     ("shift+pagedown", "terminal_page_down"),
     ("ctrl+shift+c", "copy"),
     ("ctrl+shift+v", "paste"),
+    ("alt+c", "claude_code"),
     ("ctrl+alt+up", "taller"),
     ("ctrl+alt+down", "shorter"),
 ];

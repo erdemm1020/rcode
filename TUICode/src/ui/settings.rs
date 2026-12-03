@@ -26,7 +26,7 @@ struct Layout {
     keys: Rect,
 }
 
-fn inside(area: Rect) -> Rect {
+pub(super) fn inside(area: Rect) -> Rect {
     Rect {
         x: area.x + area.width.min(1),
         y: area.y + area.height.min(1),
@@ -66,7 +66,7 @@ pub fn areas(screen: Rect) -> SettingsAreas {
     layout(screen).areas
 }
 
-fn panel(buf: &mut Buffer, area: Rect, title: &str, border: Style, label: Style) {
+pub(super) fn panel(buf: &mut Buffer, area: Rect, title: &str, border: Style, label: Style) {
     Block::bordered()
         .border_type(BorderType::Rounded)
         .border_style(border)
@@ -75,7 +75,7 @@ fn panel(buf: &mut Buffer, area: Rect, title: &str, border: Style, label: Style)
 }
 
 /// At most `room` columns, an ellipsis showing that something is missing.
-fn cut(text: &str, room: usize) -> String {
+pub(super) fn cut(text: &str, room: usize) -> String {
     if text.width() <= room {
         return text.to_string();
     }

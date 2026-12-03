@@ -9,6 +9,8 @@ mod log;
 mod movement;
 pub mod search;
 mod smart;
+mod tags;
+pub mod wrap;
 
 pub use document::{Document, LineEnding};
 pub use io::Stamp;

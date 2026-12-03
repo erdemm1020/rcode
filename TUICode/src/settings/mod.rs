@@ -231,6 +231,34 @@ pub const SETTINGS: &[Setting] = &[
         1,
         "Secondes sans frappe avant l'enregistrement automatique."
     ),
+    switch!(
+        "Éditeur",
+        "Formater à l'enregistrement",
+        editor,
+        format_on_save,
+        "Ctrl+S met le code en forme avec le serveur de langage, puis enregistre."
+    ),
+    switch!(
+        "Éditeur",
+        "Retour à la ligne",
+        editor,
+        word_wrap,
+        "Les longues lignes continuent dessous au lieu de sortir de l'écran (Alt+Z)."
+    ),
+    switch!(
+        "Éditeur",
+        "Aperçu des couleurs",
+        editor,
+        color_preview,
+        "En CSS, HTML et JavaScript, une couleur écrite s'affiche dans sa couleur."
+    ),
+    switch!(
+        "Éditeur",
+        "Retrouver la session",
+        editor,
+        restore_session,
+        "Rouvrir un dossier rend ses onglets, ses divisions et ses curseurs."
+    ),
     choice!(
         "Apparence",
         "Thème",
@@ -260,6 +288,13 @@ pub const SETTINGS: &[Setting] = &[
         explorer,
         show_hidden,
         "Montre les fichiers dont le nom commence par un point."
+    ),
+    switch!(
+        "Explorateur",
+        "Supprimer vers la corbeille",
+        explorer,
+        use_trash,
+        "Un fichier supprimé se récupère dans la corbeille du système. Sinon, perdu."
     ),
     number!(
         "Explorateur",
@@ -294,6 +329,13 @@ pub const SETTINGS: &[Setting] = &[
         lsp,
         auto_complete,
         "Propose sans attendre Ctrl+Espace."
+    ),
+    switch!(
+        "Langages",
+        "Informations au survol",
+        lsp,
+        hover,
+        "La souris arrêtée sur un nom dit son type, sa documentation et ses erreurs."
     ),
     switch!(
         "Git et images",

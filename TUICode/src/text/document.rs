@@ -58,6 +58,8 @@ pub struct Document {
     pub insert_spaces: bool,
     /// Lines moved by PageUp / PageDown.
     pub page: usize,
+    /// Width of the rows long lines are folded into; `None` leaves them whole.
+    pub wrap: Option<usize>,
 }
 
 impl Document {
@@ -87,6 +89,7 @@ impl Document {
             tab_width: 4,
             insert_spaces: true,
             page: 20,
+            wrap: None,
         }
     }
 
@@ -169,6 +172,14 @@ impl Document {
         self.marks.remove(&view);
         if self.view == Some(view) {
             self.view = None;
+        }
+    }
+
+    /// The cursor as the view `view` sees it.
+    pub fn cursor_in(&self, view: usize) -> usize {
+        match self.marks.get(&view) {
+            Some(&(_, head)) if self.view != Some(view) => head.min(self.rope.len_chars()),
+            _ => self.head,
         }
     }
 

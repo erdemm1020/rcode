@@ -45,7 +45,7 @@ fn files_are_recognised_by_extension() {
 #[test]
 fn every_builtin_language_has_a_server_and_a_grammar_that_loads() {
     let registry = Registry::builtin();
-    assert_eq!(registry.languages().len(), 10);
+    assert_eq!(registry.languages().len(), 12);
     for language in registry.languages() {
         assert!(language.server.is_some(), "{}", language.name);
         let grammar = language.grammar.as_deref().unwrap();

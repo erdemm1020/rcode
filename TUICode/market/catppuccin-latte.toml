@@ -1,0 +1,65 @@
+# Catppuccin Latte, d'après Catppuccin. Écrit par scripts/themes.py.
+inherits = "one-light"
+
+[ui]
+text = { fg = "#4c4f69", bg = "#eff1f5" }
+current_line = { bg = "#e4e7ee" }
+gutter = "#9ca0b0"
+gutter_current = "#4c4f69"
+selection = { bg = "#bcc0cc" }
+search_match = { bg = "#dcc5a4" }
+status = { fg = "#4c4f69", bg = "#e4e7ee" }
+label = { fg = "#313344", bold = true }
+hint = "#8c8fa1"
+ghost = { fg = "#8c8fa1", italic = true }
+link = { fg = "#1e66f5", underline = true }
+separator = { fg = "#bdc0cc", bg = "#eff1f5" }
+tab_bar = { fg = "#8c8fa1", bg = "#e6e9ef" }
+tab_shown = { fg = "#4c4f69", bg = "#eff1f5" }
+tab_focused = { fg = "#313344", bg = "#eff1f5", bold = true }
+panel = { fg = "#4c4f69", bg = "#e6e9ef" }
+panel_root = { fg = "#313344", bg = "#e6e9ef", bold = true }
+panel_selected = { fg = "#4c4f69", bg = "#e4e7ee" }
+panel_focused = { fg = "#313344", bg = "#d5c3f4" }
+popup = { fg = "#4c4f69", bg = "#e6e9ef" }
+popup_border = { fg = "#8c8fa1", bg = "#e6e9ef" }
+error = { fg = "#d20f39", underline = true }
+error_gutter = { fg = "#d20f39", bold = true }
+warning = { fg = "#b8730f", underline = true }
+warning_gutter = { fg = "#b8730f", bold = true }
+information = { fg = "#1e66f5", underline = true }
+git_added = "#358a24"
+git_modified = "#fe640b"
+git_deleted = "#d20f39"
+
+[syntax]
+comment = { fg = "#8c8fa1", italic = true }
+keyword = "#8839ef"
+string = "#358a24"
+"string.escape" = "#138088"
+"string.special" = "#138088"
+escape = "#138088"
+number = "#fe640b"
+boolean = "#fe640b"
+constant = "#fe640b"
+function = "#1e66f5"
+"function.macro" = "#138088"
+constructor = "#b8730f"
+type = "#b8730f"
+property = "#1e66f5"
+"variable.builtin" = "#d20f39"
+"variable.parameter" = { fg = "#fe640b", italic = true }
+operator = "#138088"
+punctuation = "#4c4f69"
+"punctuation.special" = "#d20f39"
+delimiter = "#4c4f69"
+attribute = "#fe640b"
+tag = "#d20f39"
+label = "#d20f39"
+module = "#b8730f"
+"text.title" = { fg = "#d20f39", bold = true }
+"text.literal" = "#358a24"
+"text.emphasis" = { italic = true }
+"text.strong" = { bold = true }
+"text.uri" = { fg = "#138088", underline = true }
+"text.reference" = "#1e66f5"

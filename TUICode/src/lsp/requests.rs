@@ -15,6 +15,17 @@ pub enum Ask {
     Hover,
     References,
     Rename(String),
+    /// Type and documentation of what is at the cursor.
+    Info,
+    /// The whole document, indented this way.
+    Format {
+        tab_size: usize,
+        spaces: bool,
+    },
+    /// Fixes for the text from the cursor to this char.
+    Actions(usize),
+    /// A command of a fix the user chose: `{command, arguments}`.
+    Command(Value),
 }
 
 impl Manager {
@@ -63,6 +74,42 @@ impl Manager {
                 params["context"] = json!({"includeDeclaration": true});
                 ("textDocument/references", Kind::References, capabilities.references, params)
             }
+            Ask::Info => ("textDocument/hover", Kind::Info, capabilities.hover, at),
+            Ask::Format { tab_size, spaces } => {
+                let params = json!({
+                    "textDocument": {"uri": open.uri},
+                    "options": {"tabSize": tab_size, "insertSpaces": spaces},
+                });
+                ("textDocument/formatting", Kind::Format, capabilities.formatting, params)
+            }
+            Ask::Actions(end) => {
+                let end = to_position(rope, end.max(cursor), capabilities.encoding);
+                let near: Vec<Value> = self
+                    .diagnostics
+                    .get(&open.path)
+                    .map_or(&[][..], |d| d.1.as_slice())
+                    .iter()
+                    .filter(|d| d.start.line <= end.line && d.end.line >= position.line)
+                    .map(|d| d.raw.clone())
+                    .collect();
+                let params = json!({
+                    "textDocument": {"uri": open.uri},
+                    "range": {
+                        "start": {"line": position.line, "character": position.character},
+                        "end": {"line": end.line, "character": end.character},
+                    },
+                    "context": {"diagnostics": near},
+                });
+                ("textDocument/codeAction", Kind::Actions, capabilities.actions, params)
+            }
+            Ask::Command(command) => {
+                client.expects_edit = true;
+                let params = json!({
+                    "command": command["command"],
+                    "arguments": command["arguments"],
+                });
+                ("workspace/executeCommand", Kind::Command, true, params)
+            }
             Ask::Rename(name) => {
                 let mut params = at;
                 params["newName"] = json!(name);
@@ -72,7 +119,7 @@ impl Manager {
         if !supported {
             return Err("Non pris en charge par ce serveur de langage");
         }
-        if matches!(kind, Kind::Completion | Kind::Hover) {
+        if matches!(kind, Kind::Completion | Kind::Hover | Kind::Info) {
             client.cancel(kind);
         }
         self.last_ticket += 1;

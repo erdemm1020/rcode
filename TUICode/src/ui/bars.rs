@@ -101,7 +101,10 @@ fn question(app: &App, pending: &Pending) -> String {
         Pending::Delete(path) => {
             let folder = path.symlink_metadata().is_ok_and(|m| m.is_dir());
             let what = if folder { "le dossier et tout son contenu :" } else { "le fichier" };
-            format!("Supprimer définitivement {what} {} ?", app.display_path(path))
+            match app.trash_in_use() {
+                Some(_) => format!("Mettre à la corbeille {what} {} ?", app.display_path(path)),
+                None => format!("Supprimer définitivement {what} {} ?", app.display_path(path)),
+            }
         }
     }
 }

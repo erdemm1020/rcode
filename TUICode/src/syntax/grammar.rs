@@ -8,9 +8,32 @@ pub struct Grammar {
     pub(super) query: Query,
     /// Markdown parses the text inside its blocks with a second grammar.
     pub(super) inline: Option<(Language, Query)>,
+    /// Code of other languages held by this one: the scripts and styles of a page.
+    pub(super) injected: Vec<Injection>,
+}
+
+pub(super) struct Injection {
+    /// Finds the nodes holding the other language, in a tree of this one.
+    pub find: Query,
+    pub language: Language,
+    pub query: Query,
 }
 
 type Source = (Language, Vec<&'static str>);
+
+/// Selectors, values and units told apart.
+const CSS: &str = r#"
+(class_selector (class_name) @type)
+(id_selector (id_name) @constructor)
+(plain_value) @constant
+(attribute_selector (plain_value) @string)
+(unit) @number
+((property_name) @variable (#match? @variable "^--"))
+((plain_value) @variable (#match? @variable "^--"))
+"#;
+
+/// Elements of a page, and the language of what they hold.
+const PAGE: [(&str, &str); 2] = [("script_element", "javascript"), ("style_element", "css")];
 
 /// Rules listed later take precedence.
 fn source(name: &str) -> Option<Source> {
@@ -39,6 +62,8 @@ fn source(name: &str) -> Option<Source> {
             (tree_sitter_md::LANGUAGE.into(), vec![tree_sitter_md::HIGHLIGHT_QUERY_BLOCK])
         }
         "yaml" => (tree_sitter_yaml::LANGUAGE.into(), vec![tree_sitter_yaml::HIGHLIGHTS_QUERY]),
+        "html" => (tree_sitter_html::LANGUAGE.into(), vec![tree_sitter_html::HIGHLIGHTS_QUERY]),
+        "css" => (tree_sitter_css::LANGUAGE.into(), vec![tree_sitter_css::HIGHLIGHTS_QUERY, CSS]),
         _ => return None,
     })
 }
@@ -69,14 +94,42 @@ impl Grammar {
             }
             _ => None,
         };
-        Ok(Self { language, query, inline })
+        let held: &[(&str, &str)] = if name == "html" { &PAGE } else { &[] };
+        let injected = held
+            .iter()
+            .map(|(element, other)| {
+                let find = compile(&language, &format!("({element} (raw_text) @code)"))?;
+                let (language, rules) =
+                    source(other).ok_or_else(|| format!("grammaire inconnue : {other}"))?;
+                let query = compile(&language, &rules.join("\n"))?;
+                Ok(Injection { find, language, query })
+            })
+            .collect::<Result<_, String>>()?;
+        Ok(Self { language, query, inline, injected })
     }
 
     /// Name of a colour class returned by `paint`, such as `"keyword"`.
     pub fn capture_name(&self, id: u16) -> &str {
-        let id = usize::from(id);
-        let block = self.query.capture_names();
-        let inline = || self.inline.as_ref()?.1.capture_names().get(id - block.len()).copied();
-        block.get(id).copied().or_else(inline).unwrap_or("")
+        let mut id = usize::from(id);
+        for query in self.queries() {
+            let names = query.capture_names();
+            match names.get(id) {
+                Some(name) => return name,
+                None => id -= names.len(),
+            }
+        }
+        ""
+    }
+
+    /// In the order their capture numbers follow each other.
+    fn queries(&self) -> impl Iterator<Item = &Query> {
+        let inline = self.inline.iter().map(|i| &i.1);
+        [&self.query].into_iter().chain(inline).chain(self.injected.iter().map(|i| &i.query))
+    }
+
+    /// The number of the first capture of an injected language.
+    pub(super) fn offset_of(&self, injection: usize) -> u16 {
+        let before = self.queries().count() - self.injected.len() + injection;
+        self.queries().take(before).map(|q| q.capture_names().len() as u16).sum()
     }
 }

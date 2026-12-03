@@ -1,5 +1,5 @@
 //! Colour classes for a range of the text.
-use super::{Grammar, parse_with};
+use super::{Grammar, Layer, layers, parse_with};
 use ropey::Rope;
 use std::cmp::Reverse;
 use std::ops::Range;
@@ -10,8 +10,26 @@ const MAX_INLINE: usize = 20_000;
 
 /// For each byte of `range`, its capture (see `Grammar::capture_name`).
 pub fn paint(grammar: &Grammar, tree: &Tree, rope: &Rope, range: Range<usize>) -> Vec<Option<u16>> {
+    paint_layers(grammar, tree, &layers(grammar, tree, rope), rope, range)
+}
+
+/// Like `paint`, with the blocks of other languages already parsed.
+pub fn paint_layers(
+    grammar: &Grammar,
+    tree: &Tree,
+    layers: &[Layer],
+    rope: &Rope,
+    range: Range<usize>,
+) -> Vec<Option<u16>> {
     let mut out = vec![None; range.len()];
     apply(&grammar.query, 0, tree.root_node(), rope, &range, &mut out);
+    for layer in layers {
+        let root = layer.tree.root_node();
+        if root.start_byte() < range.end && root.end_byte() > range.start {
+            let query = &grammar.injected[layer.injection].query;
+            apply(query, grammar.offset_of(layer.injection), root, rope, &range, &mut out);
+        }
+    }
     if let Some((language, query)) = &grammar.inline {
         let mut parser = Parser::new();
         if parser.set_language(language).is_err() {

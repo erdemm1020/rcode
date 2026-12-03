@@ -40,6 +40,19 @@ pub(super) enum Request {
     },
     /// Whether the name under the pointer has a definition.
     Hover,
+    /// What is said about a name.
+    Info,
+    Format {
+        doc: DocId,
+        revision: u64,
+        save: bool,
+    },
+    Actions {
+        doc: DocId,
+        revisions: Vec<(DocId, u64)>,
+    },
+    /// A command of a chosen fix.
+    Command,
     /// The revision of every document when renaming was asked.
     Rename {
         revisions: Vec<(DocId, u64)>,
@@ -201,9 +214,24 @@ impl App {
                     _ => {}
                 }
             }
+            Event::Info { ticket, lines } => {
+                if matches!(self.code.requests.remove(&ticket), Some(Request::Info)) {
+                    self.information(lines, None);
+                }
+            }
+            Event::Formatted { ticket, changes, encoding, failed } => {
+                self.formatted(ticket, changes, encoding, failed);
+            }
+            Event::Actions { ticket, actions, encoding } => {
+                self.fixes_arrived(ticket, actions, encoding);
+            }
+            Event::Apply { edit, encoding } => {
+                let revisions = self.revisions();
+                self.apply_changes(edit, encoding, &revisions, ("Correction", "Corrigé"));
+            }
             Event::Rename { ticket, edit, encoding } => {
                 if let Some(Request::Rename { revisions }) = self.code.requests.remove(&ticket) {
-                    self.apply_rename(edit, encoding, &revisions);
+                    self.apply_changes(edit, encoding, &revisions, ("Renommage", "Renommé"));
                 }
             }
         }

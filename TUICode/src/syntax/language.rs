@@ -17,6 +17,8 @@ const BUILTIN: &[(&str, &str)] = &[
     ("csharp", include_str!("../../languages/csharp.toml")),
     ("markdown", include_str!("../../languages/markdown.toml")),
     ("yaml", include_str!("../../languages/yaml.toml")),
+    ("html", include_str!("../../languages/html.toml")),
+    ("css", include_str!("../../languages/css.toml")),
 ];
 
 #[derive(Deserialize, Clone, Debug)]
@@ -48,6 +50,12 @@ pub struct Language {
     /// A line ending with one of these indents the next.
     #[serde(default = "brackets")]
     pub indent_after: String,
+    /// Typing `>` adds the closing tag, and a line ending with a tag indents.
+    #[serde(default)]
+    pub close_tags: bool,
+    /// Colour values are shown in their colour.
+    #[serde(default)]
+    pub color_preview: bool,
 }
 
 /// How to start the language server.
@@ -69,7 +77,9 @@ impl Language {
 
     pub fn rules(&self) -> Rules {
         let pairs: Vec<&str> = self.pairs.iter().map(String::as_str).collect();
-        Rules::new(&pairs, &self.indent_after, self.line_comment.as_deref())
+        let mut rules = Rules::new(&pairs, &self.indent_after, self.line_comment.as_deref());
+        rules.close_tags = self.close_tags;
+        rules
     }
 }
 

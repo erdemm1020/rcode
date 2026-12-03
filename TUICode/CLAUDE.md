@@ -18,7 +18,7 @@ saisie / LSP / PTY / Git / recherche  (threads)
 
 - Pas de tokio : `std::thread` + `std::sync::mpsc`. Aucun travail bloquant sur le thread principal.
   Messages : `app::Message`. Threads : lecture du terminal,
-  analyse syntaxique, recherche, Git, images, trois par serveur de langage et trois par terminal
+  analyse syntaxique, recherche, Git, images, pause du survol, marché en ligne, trois par serveur de langage et trois par terminal
   (écriture, lecture, attente). La boucle appelle `App::tick` chaque seconde.
   Sans `App::attach` rien n'est analysé ; sans `App::set_connector` aucun serveur ne démarre.
 - Toute commande est une `Action`. Clavier, souris et palette passent par le même dispatch.
@@ -42,6 +42,10 @@ saisie / LSP / PTY / Git / recherche  (threads)
   passe avant la palette. `Ctrl` + clic droit suit le lien (certains terminaux macOS).
 - Syntaxe : `Document` journalise ses changements (`take_edits`), l'arbre est corrigé aussitôt,
   le worker reparse un clone du rope ; un résultat en retard est recalé puis rafraîchi.
+- Web : une page est analysée par la grammaire HTML, puis chaque `<script>` et `<style>` par la
+  sienne (`syntax/layers.rs`, dans le thread d'analyse ; les arbres suivent les modifications).
+  Aperçu des couleurs : `syntax/colors.rs` les trouve, `ui/editor.rs` n'en montre que sur du
+  code coloré. Balises fermées et indentation : `text/tags.rs` (`close_tags` du langage).
 - Langages et thèmes de l'utilisateur : `languages/<nom>.toml` et `themes/<nom>.toml` dans le
   dossier de configuration, fusionnés clé par clé avec ceux fournis.
 - LSP : positions dans l'unité négociée (UTF-8, sinon UTF-16) ; changements incrémentaux tirés
@@ -77,6 +81,28 @@ saisie / LSP / PTY / Git / recherche  (threads)
   qu'à la première image, thread de saisie en pause (`tui::Gate`).
 - Ne jamais appeler `Terminal::clear` ni `cursor::position` : la réponse du terminal serait lue
   par le thread de saisie (plantage). Effacer avec `Clear` puis `swap_buffers`.
+- Marché de thèmes (`market/`, `app/market.rs`) : les thèmes de `market/` sont embarqués
+  (`bundled.rs`, à tenir égal à l'index) ; produits par `scripts/themes.py`, ne pas les éditer à
+  la main. La version en ligne se lit sur la branche `main` par `curl` (`App::set_theme_source`).
+  Un thème est validé avant d'être écrit ; un fichier existant n'est jamais écrasé.
+- Corbeille : `App::set_trash` (`recycle.rs`), absent des tests. Un échec ne supprime rien.
+- Session (`workspace/session.rs`, `app/session.rs`) : JSON par dossier dans `sessions/`,
+  écrit à la fermeture et au fil du temps ; les fichiers donnés au lancement passent devant.
+- Survol, formatage, corrections (`lsp/features.rs`, `app/info.rs`, `format.rs`, `fixes.rs`) :
+  un `applyEdit` du serveur n'est accepté que pendant une commande choisie par l'utilisateur.
+  Un serveur muet ne retient pas un enregistrement plus de 3 s.
+- Remplacer dans le projet (`app/replace.rs`) : appliqué aux documents, jamais écrit ; tout ou
+  rien à la préparation ; refusé tant que la recherche court ou à la limite de résultats.
+- Fenêtre Git (`git/panel.rs`, `app/git_panel.rs`) : seul endroit qui écrit dans le dépôt
+  (`add`, `reset`, `commit -F -`), noms pris à la lettre, jamais de `push`. Une commande à la
+  fois. « Tout indexer » laisse les conflits.
+- Retour à la ligne (`text/wrap.rs`, `app/wrap.rs`) : une rangée est une tranche de colonnes de
+  sa ligne. Tout passage écran <-> texte passe par `text_rows`, `position_at` et `cell_of` ;
+  `Document::wrap` (posé à chaque dessin) fait monter et descendre par rangées. Vim `j`/`k`
+  restent par lignes.
+- Claude Code (`app/claude.rs`) : un onglet du panneau terminal, affiché à droite. Clé et jeton
+  d'API retirés de son environnement. Le texte n'est collé qu'une fois le collage entre
+  crochets activé (sinon chaque saut de ligne l'enverrait) et jamais validé.
 - Vim : le moteur (`vim/`) agit sur `Document` et renvoie des `Effect` à l'application. En
   mode normal le clavier devient `Action::VimKey`, sauf `[vim_keys]` et les touches à
   modificateur laissées à l'éditeur. En insertion tout passe par les actions habituelles,
@@ -88,10 +114,11 @@ saisie / LSP / PTY / Git / recherche  (threads)
 - Réglages : `App::apply_config` est le seul endroit qui applique un changement à chaud. Un
   fichier de configuration invalide n'est jamais réécrit.
 - Analyse syntaxique : 5 s au plus la première fois, 250 ms ensuite (`syntax/worker.rs`).
-- Aucune couleur en dur dans `ui` (sauf les icônes) : tout vient de `Theme`.
+- Aucune couleur en dur dans `ui` (sauf les icônes et l'aperçu des couleurs) : tout vient de
+  `Theme`.
 - `ui` calcule la géométrie, la rend à `App::set_screen` (défilement, souris), puis dessine.
-- Focus : menu > réglages > palette > saisie > complétion > éditeur, explorateur ou terminal (`Focus`). Chacun a
-  son contexte de raccourcis.
+- Focus : menu > fenêtre Git > marché > réglages > palette > saisie > complétion > éditeur,
+  explorateur ou terminal (`Focus`). Chacun a son contexte de raccourcis.
 - Terminal : aucun raccourci de l'éditeur sauf la table `terminal_keys`, le reste devient
   `Action::TerminalKey`. La sortie attend dans un tampon borné (le programme patiente) avec un
   seul message en file ; la boucle redessine au moins toutes les 16 ms.
@@ -104,6 +131,8 @@ saisie / LSP / PTY / Git / recherche  (threads)
 src/
   main.rs, lib.rs
   cli.rs          arguments (parsés à la main)
+  recycle.rs      corbeille du système
+  market/         catalogue de thèmes : embarqué, en ligne, installation
   action.rs       enum Action + noms utilisés dans le TOML
   keymap/         raccourcis (mod), defaults, names (lecture et écriture des touches)
   config.rs       TOML
@@ -121,11 +150,15 @@ src/
                   link, lookup, tui, syntax (synchronisation, messages),
                   code (requêtes, réponses, diagnostics), completion, navigate, rename, terminal,
                   search, git, resize, watch (fichiers changés sur le disque), pictures,
-                  vim, settings
-  ui/             editor, tabs, explorer, palette, menu, settings, completion, terminal, bars (état, saisie)
+                  vim, settings, git_panel, market, session, info, format, fixes, replace,
+                  wrap, claude, mouse_tabs
+  ui/             editor, tabs, explorer, palette, menu, settings, completion, terminal, info,
+                  git_panel, market, bars (état, saisie)
   workspace/      modèle sans état d'interface : documents, panneaux, onglets (mod, close, preview),
-                  layout (arbre des divisions), paths, explorer, fsops, palette (commandes)
-  syntax/         grammar, language (registre), parse, highlight, state, worker
+                  layout (arbre des divisions), paths, explorer, fsops, palette (commandes),
+                  session
+  syntax/         grammar, language (registre), highlight, layers (langages imbriqués), colors,
+                  color_names, state, worker
   lsp/            connection, transport, client (un serveur), manager (documents),
                   requests, receive, protocol, position, uri
   terminal/       pty (threads), screen (vt100, historique, sélection), input (octets), panel
@@ -136,6 +169,7 @@ src/
   settings/       liste des réglages, modification du TOML sans perdre les commentaires
 languages/*.toml  un fichier par langage : grammaire, indentation, racines, serveur
 themes/*.toml     one-dark, one-light, terminal
+market/*.toml     thèmes du marché (produits par scripts/themes.py)
 tests/            tests d'intégration, un fichier par domaine
 config.example.toml  doit rester égal aux valeurs par défaut (testé)
 scripts/          release.sh (publier), package.sh, formula.py, third_party.py, version.sh
@@ -160,6 +194,7 @@ fonctions), `../LICENSE` (MIT, copie ici) et `../.github/`.
 | Recherche | ignore ; recherche de texte et classement maison |
 | Git | commande `git` en sous-processus |
 | Images | image + ratatui-image 11 (sans chafa) |
+| Corbeille | trash 5 (les trois systèmes) |
 | Police | `curl` + `tar` du système |
 
 Toute autre dépendance doit être justifiée. Dépendance ajoutée à la phase qui l'utilise.
@@ -169,7 +204,8 @@ Toute autre dépendance doit être justifiée. Dépendance ajoutée à la phase 
 - Fichiers surveillés par examen chaque seconde (pas de notification du système).
 - Recherche : 1000 résultats au plus, fichiers de 16 Mo au plus, binaires et non UTF-8 ignorés,
   pas de regex ni de remplacement dans le projet.
-- Git : lecture seule (ni indexation ni commit, passer par le terminal). Un dépôt non fiable
+- Git : indexation par fichier entier (pas par bloc), ni push, ni branches. Un commit signé
+  dont la phrase de passe se demande dans le terminal échoue. Un dépôt non fiable
   peut faire exécuter des commandes par `git` (filtres de sa configuration) :
   `[git] enabled = false`.
 - Les tailles réglées à la souris ne sont pas conservées d'une session à l'autre.
@@ -183,7 +219,7 @@ Toute autre dépendance doit être justifiée. Dépendance ajoutée à la phase 
 - Un serveur de langage peut exécuter du code du projet (ex. `build.rs` avec rust-analyzer) :
   `[lsp] enabled = false` pour un projet non fiable. Aucun écran de confiance.
 - Serveur arrêté : pas de relance automatique (palette : « redémarrer les serveurs »).
-- LSP : pas de survol, signatures, actions de code, formatage, ni renommage de fichiers.
+- LSP : pas de signatures, ni de renommage de fichiers ; formatage du document entier.
 - Fichier > 16 Mo : non envoyé au serveur.
 - Aperçus des références lus sur le thread principal (500 lieux, fichiers de 1 Mo au plus).
 - C/C++ : sans `compile_commands.json`, clangd peut renommer incomplètement.
@@ -196,12 +232,15 @@ Toute autre dépendance doit être justifiée. Dépendance ajoutée à la phase 
 - Mémoire des arbres : environ 35 fois la taille du fichier (10 Mo -> 360 Mo).
 - C/C++ : les macros peuvent produire de fausses erreurs de syntaxe.
 - Markdown : pas de coloration dans les blocs de code.
+- Web : tout `<script>` est lu comme du JavaScript, quel que soit son `type` ; blocs de plus
+  d'1 Mo ou au-delà de 200 sans couleurs ; pas d'erreurs de syntaxe signalées dans une page ;
+  pas de SCSS ni Less ; balises fermées en HTML seulement (pas en JSX). Serveurs HTML et CSS
+  jamais essayés pour de vrai.
 - Ajouter une grammaire exige de recompiler ; serveur de langage et extensions de fichiers se règlent en TOML.
 - UTF-8 uniquement ; les fins de ligne CRLF/LF sont préservées.
 - Explorateur : lu à la demande ; relu si un dossier ouvert change (examen chaque seconde).
 - Lecture des dossiers et opérations sur fichiers synchrones.
-- Suppression définitive (pas de corbeille), toujours confirmée.
-- Onglets non réorganisables.
+- Suppression toujours confirmée ; corbeille jamais essayée sous Linux ni Windows.
 - Liens : le terminal ne signale pas la touche seule, le soulignement n'apparaît ou ne disparaît
   qu'au mouvement de la souris, au clic ou à la frappe suivante.
 - Définitions sans serveur : par le nom seul (ni types ni portées), variables locales Rust et
@@ -210,7 +249,12 @@ Toute autre dépendance doit être justifiée. Dépendance ajoutée à la phase 
 - Onglet temporaire : un fichier rechargé depuis le disque devient définitif.
 - Recherche et « tout remplacer » synchrones (10 Mo : ~60 ms et ~150 ms).
 - Une ligne unique de 10 Mo : ~90 ms par déplacement en fin de ligne.
-- Pas de retour à la ligne automatique, pas de regex.
+- Pas de regex.
+- Retour à la ligne : `Début`/`Fin` vont aux bouts de la ligne entière ; une ligne de plusieurs
+  Mo est relue à chaque dessin.
+- Claude Code : une question de confiance affichée au premier lancement avale le texte envoyé.
+  Passer d'un onglet Claude à un shell déplace le panneau.
+- Marché : la mise à jour en ligne n'a que ce qui est poussé sur `main`.
 - Linux : compilation, lint et tests passés dans un conteneur Debian (aarch64) ; jamais essayé
   à la main dans un vrai terminal Linux.
 - Suggestions : Claude seulement (ni Copilot ni Ollama), première ligne affichée en gris (le
@@ -282,6 +326,8 @@ scripts/release.sh 0.2.0      # version, tests, tag, construction sur GitHub, fo
 - [x] P6 Recherche projet, Git ; rechargement automatique, redimensionnement
 - [x] P7 Images ; fermeture et indentation automatiques
 - [x] P8 Mode Vim, écran de réglages (devenu une fenêtre), optimisation (< 100 ms, fichier 10 Mo)
+- [x] Après P8 : thèmes et marché, corbeille, onglets déplaçables, session, survol, formatage,
+  corrections, remplacement dans le projet, fenêtre Git, retour à la ligne, Claude Code
 
 Mesures (Apple Silicon, `--release`) : démarrage 5 à 8 ms, frappe sur 10 Mo 5 ms au plus,
 processeur au repos moins de 1 %, mémoire 16 Mo (petit fichier) à 550 Mo (10 Mo de Rust).

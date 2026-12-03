@@ -54,6 +54,10 @@ pub struct Palette {
     pub selected: usize,
     /// First visible match.
     pub top: usize,
+    /// What the text found becomes, once asked for.
+    pub replace: Option<Field>,
+    /// The keys go to that field.
+    pub in_replace: bool,
     /// State of the search, shown beside the query.
     pub note: String,
     /// Ticket of the search under way.
@@ -61,6 +65,23 @@ pub struct Palette {
 }
 
 impl Palette {
+    /// True when the cursor of the focused field has nothing after it.
+    fn leaving_out(&self) -> bool {
+        let field = match &self.replace {
+            Some(field) if self.in_replace => field,
+            Some(_) => &self.query,
+            None => return false,
+        };
+        field.cursor >= field.text.chars().count()
+    }
+
+    fn leave_out(&mut self) {
+        if self.selected < self.matches.len() {
+            self.matches.remove(self.selected);
+            self.selected = self.selected.min(self.matches.len().saturating_sub(1));
+        }
+    }
+
     /// Filters the rows by `query`.
     pub(super) fn rank(&mut self, query: &str) {
         let keys: Vec<String> = self.items.iter().map(Item::key).collect();
@@ -94,6 +115,8 @@ impl App {
             matches,
             selected: 0,
             top: 0,
+            replace: None,
+            in_replace: false,
             note: String::new(),
             waiting: None,
         });
@@ -132,6 +155,16 @@ impl App {
                 self.close_palette();
                 self.run(Quit);
             }
+            Replace if matches!(palette.mode, Mode::Text { .. }) => {
+                palette.replace.get_or_insert_default();
+                palette.in_replace = true;
+            }
+            NextField | Indent | Outdent if palette.replace.is_some() => {
+                palette.in_replace = !palette.in_replace;
+            }
+            ReplaceAll if palette.replace.is_some() => self.replace_in_project(),
+            // Past the end of the field, Delete leaves the selected line out.
+            Delete if palette.leaving_out() => palette.leave_out(),
             ToggleCase => {
                 if let Mode::Text { case_sensitive } = &mut palette.mode {
                     *case_sensitive = !*case_sensitive;
@@ -139,7 +172,9 @@ impl App {
                 }
             }
             other => {
-                if palette.query.edit(&other) {
+                if let Some(field) = palette.replace.as_mut().filter(|_| palette.in_replace) {
+                    field.edit(&other);
+                } else if palette.query.edit(&other) {
                     match palette.mode {
                         Mode::List => {
                             let query = palette.query.text.clone();

@@ -1,0 +1,12 @@
+name = "CSS"
+grammar = "css"
+extensions = ["css"]
+tab_width = 2
+language_id = "css"
+roots = ["package.json"]
+pairs = ["()", "[]", "{}", '""', "''"]
+color_preview = true
+
+[server]
+command = "vscode-css-language-server"
+args = ["--stdio"]

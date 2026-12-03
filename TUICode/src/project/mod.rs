@@ -8,7 +8,7 @@ mod worker;
 
 pub use definitions::{Place, Scope, choose, definitions, scope};
 pub use files::{list_files, rank_files};
-pub use grep::{Hit, MAX_HITS, grep};
+pub use grep::{Hit, MAX_HITS, grep, preview};
 pub use linked::linked_file;
 pub use lookup::{Finder, Found, Lookup, Purpose};
 pub use worker::{Reply, Request, Results, Searcher};

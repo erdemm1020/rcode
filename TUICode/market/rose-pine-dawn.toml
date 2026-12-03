@@ -1,0 +1,65 @@
+# Rosé Pine Dawn, d'après Rosé Pine. Écrit par scripts/themes.py.
+inherits = "one-light"
+
+[ui]
+text = { fg = "#464261", bg = "#faf4ed" }
+current_line = { bg = "#f2e9e1" }
+gutter = "#9893a5"
+gutter_current = "#464261"
+selection = { bg = "#dfdad9" }
+search_match = { bg = "#e0c79f" }
+status = { fg = "#464261", bg = "#f2e9e1" }
+label = { fg = "#2e2b3f", bold = true }
+hint = "#8a86a0"
+ghost = { fg = "#8a86a0", italic = true }
+link = { fg = "#286983", underline = true }
+separator = { fg = "#bfbac2", bg = "#faf4ed" }
+tab_bar = { fg = "#8a86a0", bg = "#fffaf3" }
+tab_shown = { fg = "#464261", bg = "#faf4ed" }
+tab_focused = { fg = "#2e2b3f", bg = "#faf4ed", bold = true }
+panel = { fg = "#464261", bg = "#fffaf3" }
+panel_root = { fg = "#2e2b3f", bg = "#fffaf3", bold = true }
+panel_selected = { fg = "#464261", bg = "#f2e9e1" }
+panel_focused = { fg = "#2e2b3f", bg = "#e0d6dc" }
+popup = { fg = "#464261", bg = "#fffaf3" }
+popup_border = { fg = "#8a86a0", bg = "#fffaf3" }
+error = { fg = "#b4637a", underline = true }
+error_gutter = { fg = "#b4637a", bold = true }
+warning = { fg = "#b0730e", underline = true }
+warning_gutter = { fg = "#b0730e", bold = true }
+information = { fg = "#286983", underline = true }
+git_added = "#286983"
+git_modified = "#c0605c"
+git_deleted = "#b4637a"
+
+[syntax]
+comment = { fg = "#8a86a0", italic = true }
+keyword = "#286983"
+string = "#b0730e"
+"string.escape" = "#3f7f8c"
+"string.special" = "#3f7f8c"
+escape = "#3f7f8c"
+number = "#c0605c"
+boolean = "#c0605c"
+constant = "#c0605c"
+function = "#c0605c"
+"function.macro" = "#3f7f8c"
+constructor = "#3f7f8c"
+type = "#3f7f8c"
+property = "#7e659c"
+"variable.builtin" = "#b4637a"
+"variable.parameter" = { fg = "#c0605c", italic = true }
+operator = "#8a86a0"
+punctuation = "#464261"
+"punctuation.special" = "#b4637a"
+delimiter = "#464261"
+attribute = "#c0605c"
+tag = "#b4637a"
+label = "#b4637a"
+module = "#3f7f8c"
+"text.title" = { fg = "#b4637a", bold = true }
+"text.literal" = "#286983"
+"text.emphasis" = { italic = true }
+"text.strong" = { bold = true }
+"text.uri" = { fg = "#3f7f8c", underline = true }
+"text.reference" = "#286983"

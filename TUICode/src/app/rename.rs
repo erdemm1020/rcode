@@ -39,22 +39,26 @@ impl App {
         }
     }
 
-    /// Changes every file, or none. Nothing is written to the disk.
-    pub(super) fn apply_rename(
+    /// Changes every file, or none. Nothing is written to the disk. `words`
+    /// name the operation: what failed, and what was done.
+    pub(super) fn apply_changes(
         &mut self,
         edit: WorkspaceEdit,
         encoding: Encoding,
         revisions: &[(DocId, u64)],
+        words: (&str, &str),
     ) {
+        let (what, done) = words;
         let files = match edit {
             Ok(files) => files,
-            Err(e) => return self.notify(&format!("Renommage impossible : {e}")),
+            Err(e) => return self.notify(&format!("{what} impossible : {e}")),
         };
         let moved = revisions.iter().any(|&(id, revision)| {
             self.workspace.is_open(id) && self.workspace.document(id).revision() != revision
         });
         if moved {
-            return self.notify("Le texte a été modifié entre-temps : renommage abandonné");
+            return self
+                .notify(&format!("Texte modifié entre-temps : {} abandonné", what.to_lowercase()));
         }
         let mut merged: BTreeMap<PathBuf, Vec<TextChange>> = BTreeMap::new();
         for (path, changes) in files {
@@ -69,7 +73,7 @@ impl App {
                     Some(Ok(doc)) => (None, Some(doc)),
                     _ => {
                         let name = self.short_path(&path);
-                        return self.notify(&format!("Renommage impossible : {name} illisible"));
+                        return self.notify(&format!("{what} impossible : {name} illisible"));
                     }
                 },
             };
@@ -79,7 +83,7 @@ impl App {
                 (None, None) => continue,
             };
             let Some(edits) = ranges(rope, &changes, encoding) else {
-                return self.notify("Renommage impossible : modifications incohérentes");
+                return self.notify(&format!("{what} impossible : modifications incohérentes"));
             };
             plan.push((open, new, edits));
         }
@@ -94,10 +98,10 @@ impl App {
         }
         self.view.follow = true;
         self.notify(&match count {
-            0 => "Rien à renommer".to_string(),
-            _ => format!(
-                "Renommé : {count} changement(s) dans {files} fichier(s), non enregistré(s)"
-            ),
+            0 => format!("{what} : rien à changer"),
+            _ => {
+                format!("{done} : {count} changement(s) dans {files} fichier(s), non enregistré(s)")
+            }
         });
     }
 }

@@ -16,6 +16,8 @@ pub struct Shell {
     /// Empty: the user's own shell.
     pub program: String,
     pub args: Vec<String>,
+    /// Variables of the environment the program does not get.
+    pub without: &'static [&'static str],
 }
 
 pub enum Signal {
@@ -101,6 +103,9 @@ impl Pty {
         command.cwd(folder);
         command.env("TERM", "xterm-256color");
         command.env("COLORTERM", "truecolor");
+        for variable in shell.without {
+            command.env_remove(variable);
+        }
         let mut child = pair.slave.spawn_command(command).map_err(failed)?;
         // Keeping our end of the slave would hide the end of the output.
         drop(pair.slave);

@@ -6,9 +6,11 @@ mod layout;
 pub mod palette;
 mod paths;
 mod preview;
+mod session;
 
 pub use layout::{Axis, Border};
 pub use paths::{identity, slashed, without_verbatim};
+pub use session::Shape;
 
 use crate::text::Document;
 use layout::Node;
@@ -28,6 +30,8 @@ pub struct View {
     pub top: usize,
     /// First visible column.
     pub left: usize,
+    /// Rows of the first line scrolled out, when long lines are folded.
+    pub skip: usize,
     /// The revision of the document when shown in a temporary tab.
     preview: Option<u64>,
 }
@@ -146,7 +150,7 @@ impl Workspace {
         }
         let id = self.next_id();
         if let Some(pane) = self.panes.get_mut(&self.active) {
-            pane.views.push(View { id, doc, top: 0, left: 0, preview: None });
+            pane.views.push(View { id, doc, top: 0, left: 0, skip: 0, preview: None });
             pane.active = pane.views.len() - 1;
         }
         self.refocus();
@@ -194,7 +198,7 @@ impl Workspace {
                 self.docs.insert(id, Document::diff(title, text));
                 for view in self.panes.values_mut().flat_map(|p| &mut p.views) {
                     if view.doc == id {
-                        (view.top, view.left) = (0, 0);
+                        (view.top, view.left, view.skip) = (0, 0, 0);
                     }
                 }
                 self.show(id);
@@ -209,7 +213,7 @@ impl Workspace {
         let doc = self.add(doc);
         let id = self.next_id();
         if let Some(pane) = self.panes.get_mut(&self.active) {
-            pane.views.push(View { id, doc, top: 0, left: 0, preview: None });
+            pane.views.push(View { id, doc, top: 0, left: 0, skip: 0, preview: None });
         }
         doc
     }
@@ -284,8 +288,13 @@ impl Workspace {
         self.focus_pane(pane);
     }
 
-    pub fn scroll(&mut self, pane: PaneId, lines: isize, cols: isize) {
+    /// `room` is the width of the rows when long lines are folded.
+    pub fn scroll(&mut self, pane: PaneId, lines: isize, cols: isize, room: Option<usize>) {
         if let Some((doc, view)) = self.parts(pane) {
+            if let Some(room) = room {
+                (view.top, view.skip) = doc.step_rows((view.top, view.skip), lines, room);
+                return;
+            }
             let last = doc.rope().len_lines() - 1;
             view.top = view.top.saturating_add_signed(lines).min(last);
             view.left = view.left.saturating_add_signed(cols);

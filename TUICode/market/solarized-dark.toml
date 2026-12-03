@@ -1,0 +1,65 @@
+# Solarized sombre, d'après Ethan Schoonover. Écrit par scripts/themes.py.
+inherits = "one-dark"
+
+[ui]
+text = { fg = "#93a1a1", bg = "#002b36" }
+current_line = { bg = "#073642" }
+gutter = "#4a6670"
+gutter_current = "#93a1a1"
+selection = { bg = "#0a4a5c" }
+search_match = { bg = "#3f4c23" }
+status = { fg = "#93a1a1", bg = "#073642" }
+label = { fg = "#b9c2c2", bold = true }
+hint = "#586e75"
+ghost = { fg = "#586e75", italic = true }
+link = { fg = "#268bd2", underline = true }
+separator = { fg = "#2c4e59", bg = "#002b36" }
+tab_bar = { fg = "#586e75", bg = "#00212b" }
+tab_shown = { fg = "#93a1a1", bg = "#002b36" }
+tab_focused = { fg = "#b9c2c2", bg = "#002b36", bold = true }
+panel = { fg = "#93a1a1", bg = "#00212b" }
+panel_root = { fg = "#b9c2c2", bg = "#00212b", bold = true }
+panel_selected = { fg = "#93a1a1", bg = "#073642" }
+panel_focused = { fg = "#b9c2c2", bg = "#0b4865" }
+popup = { fg = "#93a1a1", bg = "#00212b" }
+popup_border = { fg = "#586e75", bg = "#00212b" }
+error = { fg = "#dc322f", underline = true }
+error_gutter = { fg = "#dc322f", bold = true }
+warning = { fg = "#b58900", underline = true }
+warning_gutter = { fg = "#b58900", bold = true }
+information = { fg = "#268bd2", underline = true }
+git_added = "#859900"
+git_modified = "#cb4b16"
+git_deleted = "#dc322f"
+
+[syntax]
+comment = { fg = "#586e75", italic = true }
+keyword = "#859900"
+string = "#2aa198"
+"string.escape" = "#2aa198"
+"string.special" = "#2aa198"
+escape = "#2aa198"
+number = "#d33682"
+boolean = "#d33682"
+constant = "#d33682"
+function = "#268bd2"
+"function.macro" = "#2aa198"
+constructor = "#b58900"
+type = "#b58900"
+property = "#268bd2"
+"variable.builtin" = "#dc322f"
+"variable.parameter" = { fg = "#cb4b16", italic = true }
+operator = "#859900"
+punctuation = "#93a1a1"
+"punctuation.special" = "#dc322f"
+delimiter = "#93a1a1"
+attribute = "#cb4b16"
+tag = "#dc322f"
+label = "#dc322f"
+module = "#b58900"
+"text.title" = { fg = "#dc322f", bold = true }
+"text.literal" = "#859900"
+"text.emphasis" = { italic = true }
+"text.strong" = { bold = true }
+"text.uri" = { fg = "#2aa198", underline = true }
+"text.reference" = "#268bd2"

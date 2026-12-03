@@ -6,7 +6,7 @@ use ratatui::crossterm::event::{MouseButton, MouseEvent, MouseEventKind};
 use ratatui::layout::Rect;
 
 pub struct Entry {
-    pub label: &'static str,
+    pub label: String,
     pub shortcut: String,
     pub enabled: bool,
     action: Action,
@@ -25,7 +25,7 @@ pub struct Menu {
 impl Menu {
     /// The label of the selected entry.
     pub fn label(&self) -> Option<&str> {
-        self.rows.get(self.selected)?.as_ref().map(|e| e.label)
+        self.rows.get(self.selected)?.as_ref().map(|e| e.label.as_str())
     }
 
     fn enabled(&self, row: usize) -> bool {
@@ -73,13 +73,36 @@ impl App {
                         true => self.keymap.terminal_shortcut(&action),
                         false => self.keymap.shortcut(&action),
                     };
-                    Entry { label, shortcut: shortcut.unwrap_or_default(), enabled, action }
+                    let (label, shortcut) = (label.to_string(), shortcut.unwrap_or_default());
+                    Entry { label, shortcut, enabled, action }
                 })
             })
             .collect();
         let mut menu = Menu { rows, selected: 0, top: 0, at };
-        menu.step(menu.rows.len() - 1, true);
+        menu.step(menu.rows.len().saturating_sub(1), true);
         self.menu = Some(menu);
+    }
+
+    /// A list of choices beside the cursor.
+    pub(super) fn list_menu(&mut self, choices: Vec<(String, Action)>) {
+        self.focus = Focus::Editor;
+        let at = self.beside_cursor();
+        self.open_menu(at, Vec::new());
+        let rows = choices.into_iter().map(|(label, action)| {
+            Some(Entry { label, shortcut: String::new(), enabled: true, action })
+        });
+        if let Some(menu) = self.menu.as_mut() {
+            (menu.rows, menu.selected) = (rows.collect(), 0);
+        }
+    }
+
+    /// The cell under the cursor of the focused pane.
+    fn beside_cursor(&self) -> (u16, u16) {
+        self.pane_area(self.workspace.active_pane()).map_or((0, 0), |area| {
+            let corner = (area.text.x + area.gutter, area.text.y);
+            let (x, y) = self.cell_of(area, self.doc().cursor()).unwrap_or(corner);
+            (x, y + 1)
+        })
     }
 
     /// For the text of the focused pane.
@@ -97,6 +120,9 @@ impl App {
                 Some(("Aller à la définition", GotoDefinition, named)),
                 Some(("Trouver les références", FindReferences, server)),
                 Some(("Renommer le symbole", RenameSymbol, server && writable)),
+                Some(("Informations", ShowInfo, server)),
+                Some(("Correction rapide…", QuickFix, server && writable)),
+                Some(("Formater le document", FormatDocument, server && writable)),
                 None,
                 Some(("Annuler", Undo, writable)),
                 Some(("Rétablir", Redo, writable)),
@@ -108,7 +134,10 @@ impl App {
                 None,
                 Some(("Chercher…", Find, text)),
                 Some(("Enregistrer", Save, writable)),
+                Some(("Envoyer à Claude Code", SendToClaude, text)),
+                Some(("Git…", GitPanel, self.git_status().is_some())),
                 Some(("Réglages…", Settings, true)),
+                Some(("Thèmes…", ThemeMarket, true)),
                 Some(("Commandes…", Palette, true)),
             ],
         );
@@ -198,12 +227,7 @@ impl App {
         if self.focus == Focus::Terminal {
             return self.terminal_menu((screen.terminal.x, screen.terminal.y));
         }
-        let (doc, view) = (self.doc(), self.view());
-        let at = self.pane_area(self.workspace.active_pane()).map_or((0, 0), |area| {
-            let line = doc.line_of(doc.cursor()).saturating_sub(view.top) as u16;
-            let column = doc.visual_col(doc.cursor()).saturating_sub(view.left) as u16;
-            (area.text.x + area.gutter + column, area.text.y + line + 1)
-        });
+        let at = self.beside_cursor();
         self.editor_menu(at);
     }
 

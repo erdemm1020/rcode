@@ -1,4 +1,5 @@
 //! The thread running git and comparing texts.
+use super::panel::{self, ChangeRow, changes};
 use super::unified;
 use super::{Change, Status, base_content, diff_lines, lines, markers, project_diff, status};
 use ropey::Rope;
@@ -27,6 +28,22 @@ pub enum Job {
         text: Rope,
     },
     ProjectDiff(PathBuf),
+    /// The lists of the Git window.
+    Changes(PathBuf),
+    /// Indexes files, or takes them out, then lists again.
+    Stage {
+        top: PathBuf,
+        rows: Vec<ChangeRow>,
+        into: bool,
+    },
+    Commit {
+        top: PathBuf,
+        message: String,
+    },
+    RowDiff {
+        top: PathBuf,
+        row: ChangeRow,
+    },
 }
 
 pub enum Reply {
@@ -41,6 +58,13 @@ pub enum Reply {
         revision: u64,
         marks: Vec<(usize, Change)>,
     },
+    /// For the Git window: the top of the repository and its changes. `failed`
+    /// says why what was asked just before did not happen.
+    Changes {
+        found: Result<(PathBuf, Vec<ChangeRow>), String>,
+        failed: Option<String>,
+    },
+    Committed(Result<String, String>),
     /// A text to show in a tab.
     View {
         title: String,
@@ -65,6 +89,16 @@ fn run(job: Job) -> Reply {
             let text = unified(&name, &lines(&base), &lines(&text.to_string()));
             let title = format!("diff : {name}");
             Reply::View { title, text: Ok(text) }
+        }
+        Job::Changes(dir) => Reply::Changes { found: changes(&dir), failed: None },
+        Job::Stage { top, rows, into } => {
+            let failed = panel::stage(&top, &rows, into).err();
+            Reply::Changes { found: changes(&top), failed }
+        }
+        Job::Commit { top, message } => Reply::Committed(panel::commit(&top, &message)),
+        Job::RowDiff { top, row } => {
+            let title = format!("diff : {}", row.path);
+            Reply::View { title, text: panel::difference(&top, &row) }
         }
         Job::ProjectDiff(dir) => {
             Reply::View { title: "diff : projet".into(), text: project_diff(&dir) }

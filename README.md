@@ -5,15 +5,22 @@
 *A small and fast terminal code editor written in Rust. The interface is in French.*
 
 - Souris et raccourcis classiques, ou mode Vim
-- Explorateur, onglets, écrans divisés, palette de commandes, terminal intégré
-- Coloration Tree-sitter : C, C++, Rust, JavaScript, TypeScript, TSX, Python, C#, Markdown, YAML
-- Serveurs de langage : complétion, erreurs, définition, références, renommage ; `Ctrl` + clic
-  sur un nom mène à sa définition
+- Explorateur, onglets (déplaçables), écrans divisés, palette de commandes, terminal intégré
+- Rouvrir un dossier rend ses onglets, ses divisions et ses curseurs
+- Retour à la ligne en option (`Alt+Z`)
+- Coloration Tree-sitter : C, C++, Rust, HTML, CSS, JavaScript, TypeScript, TSX, Python, C#,
+  Markdown, YAML ; les scripts et styles d'une page sont colorés aussi
+- Web : les couleurs écrites s'affichent dans leur couleur, les balises HTML se ferment seules
+- Serveurs de langage : complétion, erreurs, informations au survol, définition, références,
+  renommage, corrections rapides, formatage ; `Ctrl` + clic sur un nom mène à sa définition
 - Menu contextuel au clic droit : texte, onglets, explorateur, terminal
 - Onglets temporaires, comme dans VS Code : un clic dans l'explorateur montre le fichier, un
   double clic le garde
-- Recherche de fichiers et de texte dans le projet, Git (branche, lignes modifiées, diff)
-- Images (PNG, JPEG, GIF, WebP, BMP), réglages en TOML ou dans une fenêtre à part, thèmes
+- Recherche de fichiers et de texte dans le projet, remplacement avec aperçu
+- Git : branche, lignes modifiées, diff, indexation et commit
+- Claude Code, avec votre abonnement, dans un panneau à droite
+- Images (PNG, JPEG, GIF, WebP, BMP), réglages en TOML ou dans une fenêtre à part
+- 3 thèmes fournis et un marché de 32 autres
 - Suggestions de code écrites par Claude, en option (voir plus bas : le code est envoyé à Anthropic)
 - Enregistrement automatique en option : `[editor] autosave = true`, après une pause dans la frappe
 
@@ -92,12 +99,25 @@ désactiver les icônes avec `[ui] icons = false`.
 | `Ctrl+T` | Revenir après un saut |
 | `Maj+F10` ou clic droit | Menu contextuel |
 | `F9` | Diagnostic suivant |
-| `Ctrl+G` | Diff Git |
+| `Ctrl+G` / `Alt+G` | Diff Git / indexer et commiter |
+| `Alt+K` | Informations sur ce qui est sous le curseur |
+| `Ctrl+.` ou `Alt+Entrée` | Correction rapide |
+| `Alt+Maj+F` | Formater le document |
+| `Alt+Z` | Retour à la ligne |
+| `Ctrl+Maj+PagePréc` / `PageSuiv` | Déplacer l'onglet |
+| `Alt+T` | Marché des thèmes |
+| `Alt+C` / `Alt+Maj+C` | Claude Code / lui envoyer la sélection |
 
 Certains terminaux gardent des raccourcis pour eux. Tous se changent dans la configuration.
+Sous macOS, les raccourcis avec `Alt` demandent que la touche Option soit transmise comme `Alt`
+(Ghostty : `macos-option-as-alt = left`, et l'Option de droite continue d'écrire `{` `[` `|` sur
+un clavier français) ; sinon, passer par `F1` ou le clic droit.
 
 ## Souris
 
+- **Survol** : après une courte pause sur un nom, ce que le serveur de langage en dit, et les
+  erreurs à cet endroit (`[lsp] hover = false` pour ne pas l'avoir).
+- **Glisser un onglet** le déplace.
 - **`Ctrl` + survol** : un nom dont la définition est connue, ou un chemin (`#include`, `import`,
   `mod`, lien Markdown), est souligné ; un clic y mène. `Alt` fait la même chose. Sans serveur de
   langage, rcode cherche lui-même la définition dans le projet, par le nom : c'est moins précis
@@ -139,6 +159,55 @@ qui diffère de l'origine.
 
 La souris fonctionne aussi : catégorie, valeur, `‹` `›`, `[×]`.
 
+## Web
+
+HTML, CSS et JavaScript sont colorés sans rien installer, y compris à l'intérieur de
+`<script>` et `<style>`. En CSS, HTML, JavaScript et TypeScript, `#ff6347`, `rgb(…)`,
+`hsl(…)` et, en CSS, les noms comme `tomato` s'affichent sur leur propre couleur
+(`[editor] color_preview = false` pour ne pas le faire ; il faut un terminal en couleurs
+24 bits). En HTML, taper `>` ajoute la balise fermante, `Entrée` indente entre les deux, et
+`Ctrl` + clic sur un `href` ou un `src` ouvre le fichier.
+
+## Projet
+
+- **Chercher et remplacer** : `Ctrl+K`, puis `Ctrl+R` (ou `F1`, « Projet : chercher et
+  remplacer »). Chaque ligne montre l'avant et l'après. `Tab` passe d'un champ à l'autre,
+  `Suppr` écarte une ligne, `Alt+Entrée` remplace partout. Les fichiers sont modifiés dans
+  l'éditeur, **sans être enregistrés** : chaque changement se relit et s'annule.
+- **Git** (`Alt+G`) : `Espace` indexe ou retire un fichier, `a` indexe tout (sauf les
+  conflits), `u` retire tout, `Entrée` montre le diff, `c` écrit le message puis `Entrée` fait
+  le commit. Les crochets (`hooks`) du dépôt s'exécutent. rcode n'envoie rien : pour `push`,
+  passer par le terminal.
+- **Session** : `rcode dossier` rouvre les onglets, divisions et curseurs laissés la dernière
+  fois (`[editor] restore_session = false` pour ne pas le faire).
+- **Corbeille** : un fichier supprimé dans l'explorateur va à la corbeille du système
+  (`[explorer] use_trash = false` pour supprimer définitivement).
+- **Formater à l'enregistrement** : `[editor] format_on_save = true`, avec un serveur de
+  langage qui sait formater.
+
+## Thèmes
+
+`Alt+T`, ou `F1`, « Thèmes : ouvrir le marché ». La liste montre un aperçu de chaque thème.
+`Entrée` l'installe et l'utilise, `i` l'installe seulement, `Suppr` deux fois le retire, `/`
+cherche, `u` demande à GitHub s'il y en a de nouveaux. Les thèmes installés sont des fichiers
+de `themes/`, dans le dossier de configuration, modifiables à volonté ; un fichier existant
+n'est jamais écrasé.
+
+Les thèmes du marché reprennent les palettes de : Dracula Theme, Arctic Ice Studio (Nord),
+morhetz (Gruvbox), Ethan Schoonover (Solarized), Wimer Hazenberg (Monokai, version de
+VS Code), enkia (Tokyo Night), Catppuccin, Rosé Pine, rebelot (Kanagawa), sainnhe
+(Everforest), dempfi (Ayu), Primer (GitHub), Sarah Drasner (Night Owl), Material Theme
+(Palenight), jolaleye (Horizon), Robb Owen (SynthWave '84) et cocopon (Iceberg). Merci à eux.
+
+## Claude Code
+
+`Alt+C` ouvre [Claude Code](https://code.claude.com) (le programme `claude`, installé à part)
+dans un panneau à droite, avec **votre abonnement** : rcode lui retire `ANTHROPIC_API_KEY` et
+`ANTHROPIC_AUTH_TOKEN`, et ne touche jamais à vos identifiants. `Alt+Maj+C` (ou clic droit,
+« Envoyer à Claude Code ») colle la sélection, ou le nom du fichier, **sans l'envoyer** : vous
+complétez puis validez. Dans un dossier nouveau, répondez d'abord à la question de confiance de
+Claude Code, puis envoyez. `F4` revient à l'éditeur, `F10` ou `Ctrl+J` masque le panneau.
+
 ## Suggestions de Claude
 
 Après une courte pause dans la frappe, rcode peut demander à Claude la suite du code. La
@@ -178,10 +247,14 @@ rcode les utilise s'ils sont installés et dans le `PATH` (avec rustup :
 | Rust | `rust-analyzer` |
 | C, C++ | `clangd` |
 | JavaScript, TypeScript, TSX | `typescript-language-server` |
+| HTML, CSS | `vscode-html-language-server`, `vscode-css-language-server` |
 | Python | `pyright-langserver` |
 | C# | `csharp-ls` |
 | Markdown | `marksman` |
 | YAML | `yaml-language-server` |
+
+Les serveurs du web s'installent avec Node.js :
+`npm install -g typescript typescript-language-server vscode-langservers-extracted`.
 
 Git doit aussi être installé pour les fonctions Git.
 

@@ -41,12 +41,20 @@ pub struct Screen {
     pub menu: Rect,
     /// The settings window; empty when closed.
     pub settings: super::SettingsAreas,
+    /// The popup saying what is under the pointer; empty when closed.
+    pub info: Rect,
+    /// The Git window; empty when closed.
+    pub git: super::GitAreas,
+    /// The theme market; empty when closed.
+    pub market: super::MarketAreas,
     /// The terminal panel: tab bar, its tabs and button, and the screen.
     /// All empty when hidden.
     pub terminal_bar: Rect,
     pub terminal_tabs: Vec<TabHit>,
     pub terminal_new: Rect,
     pub terminal: Rect,
+    /// The line left of a panel on the right; empty otherwise.
+    pub terminal_edge: Rect,
     /// Everything above the status and input bars.
     pub body: Rect,
     /// The editors and the terminal, right of the explorer.
@@ -65,6 +73,8 @@ pub(super) struct State {
     pub follow: bool,
     /// Same for the selection of the explorer and the palette.
     pub follow_list: bool,
+    /// Long lines are folded to the width of their pane.
+    pub wrap: bool,
 }
 
 /// New first visible index so that `target` is shown in a window of `size`.
@@ -104,6 +114,8 @@ impl App {
             || screen.palette_list != self.view.screen.palette_list;
         self.arrange_pictures(&screen);
         self.view.screen = screen;
+        let room = self.pane_area(active).and_then(|a| self.room(a));
+        self.workspace.doc_mut().wrap = room;
         let area = self.view.screen.terminal;
         if area.width > 0 && area.height > 0 {
             self.terminals.resize(area.height, area.width);
@@ -137,9 +149,13 @@ impl App {
         if width == 0 || height == 0 {
             return;
         }
+        let room = self.room(area);
         self.view.follow = false;
         let (doc, view) = self.workspace.active_parts();
         doc.page = height.saturating_sub(1).max(1);
+        if let Some(room) = room {
+            return self.reveal_rows(height, room);
+        }
         let line = doc.line_of(doc.cursor());
         let col = doc.visual_col(doc.cursor());
         view.top = scrolled(view.top, line, height);

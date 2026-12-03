@@ -22,6 +22,10 @@ pub enum Message {
     Definitions(crate::project::Found),
     Picture(Box<crate::images::Reply>),
     Git(Box<crate::git::Reply>),
+    /// The pointer has rested: the number of that rest.
+    Rested(u64),
+    /// What came from the online theme market.
+    Market(super::market::Reply),
     Ai(crate::ai::Reply),
     /// From the terminal with this number.
     Terminal(usize, Signal),
@@ -38,6 +42,13 @@ fn habits(doc: &mut Document, language: Option<&Language>, editor: &Editor) {
 }
 
 impl App {
+    /// True when the colour values of a document are shown in their colour.
+    pub fn previews_colors(&self, doc: usize) -> bool {
+        let name = self.highlighter.language(doc);
+        let language = name.and_then(|n| self.languages.languages().iter().find(|l| l.name == n));
+        self.config.editor.color_preview && language.is_some_and(|l| l.color_preview)
+    }
+
     /// Starts the background threads, which report through `messages`.
     pub fn attach(&mut self, messages: Sender<Message>) {
         self.messages = Some(messages.clone());
@@ -46,6 +57,7 @@ impl App {
             let _ = answered.send(Message::Git(Box::new(reply)));
         });
         self.start_ai(messages.clone());
+        self.start_info(messages.clone());
         self.start_lookups(messages.clone());
         let pictured = messages.clone();
         self.pictures.worker.start(move |reply| {
@@ -99,6 +111,11 @@ impl App {
                 self.sync_documents();
             }
             Message::Ai(reply) => self.suggestion_reply(reply),
+            Message::Rested(number) => {
+                self.rested(number);
+                self.sync_documents();
+            }
+            Message::Market(reply) => self.market_reply(reply),
             Message::Picture(reply) => self.picture_reply(*reply),
             Message::Git(reply) => {
                 self.git_reply(*reply);

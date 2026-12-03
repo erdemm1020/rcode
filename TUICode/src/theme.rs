@@ -131,16 +131,10 @@ fn builtin(name: &str) -> Option<&'static str> {
     BUILTIN.iter().find(|b| b.0 == name).map(|b| b.1)
 }
 
-fn resolve(name: &str, folder: Option<&Path>) -> Result<Theme, String> {
-    if name.contains(['/', '\\']) || name.contains("..") {
-        return Err("nom de thème invalide".into());
-    }
-    let path = folder.map(|f| f.join(format!("{name}.toml")));
-    let user = match path.filter(|p| p.exists()) {
-        Some(path) => Some(parse(&std::fs::read_to_string(path).map_err(|e| e.to_string())?)?),
-        None => None,
-    };
-    let base = match (builtin(name), &user) {
+/// The theme made of a user's file over the built-in one of its name, or over
+/// the parent it asks for.
+fn merge(base: Option<&str>, user: Option<File>) -> Result<Theme, String> {
+    let base = match (base, &user) {
         (Some(text), _) => text,
         (None, Some(user)) => {
             let parent = user.inherits.as_deref().unwrap_or(DEFAULT);
@@ -156,7 +150,24 @@ fn resolve(name: &str, folder: Option<&Path>) -> Result<Theme, String> {
     Theme::build(theme.ui, theme.syntax)
 }
 
+fn resolve(name: &str, folder: Option<&Path>) -> Result<Theme, String> {
+    if name.contains(['/', '\\']) || name.contains("..") {
+        return Err("nom de thème invalide".into());
+    }
+    let path = folder.map(|f| f.join(format!("{name}.toml")));
+    let user = match path.filter(|p| p.exists()) {
+        Some(path) => Some(parse(&std::fs::read_to_string(path).map_err(|e| e.to_string())?)?),
+        None => None,
+    };
+    merge(builtin(name), user)
+}
+
 impl Theme {
+    /// A theme from the text of a file, as it would be once installed.
+    pub fn from_text(text: &str) -> Result<Self, String> {
+        merge(None, Some(parse(text)?))
+    }
+
     /// The theme `name`; on failure, the default one and a message.
     pub fn load(name: &str, folder: Option<&Path>) -> (Self, Option<String>) {
         match resolve(name, folder) {

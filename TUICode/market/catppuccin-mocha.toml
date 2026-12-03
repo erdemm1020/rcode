@@ -1,0 +1,65 @@
+# Catppuccin Mocha, d'après Catppuccin. Écrit par scripts/themes.py.
+inherits = "one-dark"
+
+[ui]
+text = { fg = "#cdd6f4", bg = "#1e1e2e" }
+current_line = { bg = "#2a2b3c" }
+gutter = "#585b70"
+gutter_current = "#cdd6f4"
+selection = { bg = "#45475a" }
+search_match = { bg = "#6b635b" }
+status = { fg = "#cdd6f4", bg = "#2a2b3c" }
+label = { fg = "#dee4f8", bold = true }
+hint = "#6c7086"
+ghost = { fg = "#6c7086", italic = true }
+link = { fg = "#89b4fa", underline = true }
+separator = { fg = "#414356", bg = "#1e1e2e" }
+tab_bar = { fg = "#6c7086", bg = "#181825" }
+tab_shown = { fg = "#cdd6f4", bg = "#1e1e2e" }
+tab_focused = { fg = "#dee4f8", bg = "#1e1e2e", bold = true }
+panel = { fg = "#cdd6f4", bg = "#181825" }
+panel_root = { fg = "#dee4f8", bg = "#181825", bold = true }
+panel_selected = { fg = "#cdd6f4", bg = "#2a2b3c" }
+panel_focused = { fg = "#dee4f8", bg = "#52476a" }
+popup = { fg = "#cdd6f4", bg = "#181825" }
+popup_border = { fg = "#6c7086", bg = "#181825" }
+error = { fg = "#f38ba8", underline = true }
+error_gutter = { fg = "#f38ba8", bold = true }
+warning = { fg = "#f9e2af", underline = true }
+warning_gutter = { fg = "#f9e2af", bold = true }
+information = { fg = "#89b4fa", underline = true }
+git_added = "#a6e3a1"
+git_modified = "#fab387"
+git_deleted = "#f38ba8"
+
+[syntax]
+comment = { fg = "#6c7086", italic = true }
+keyword = "#cba6f7"
+string = "#a6e3a1"
+"string.escape" = "#94e2d5"
+"string.special" = "#94e2d5"
+escape = "#94e2d5"
+number = "#fab387"
+boolean = "#fab387"
+constant = "#fab387"
+function = "#89b4fa"
+"function.macro" = "#94e2d5"
+constructor = "#f9e2af"
+type = "#f9e2af"
+property = "#89b4fa"
+"variable.builtin" = "#f38ba8"
+"variable.parameter" = { fg = "#fab387", italic = true }
+operator = "#94e2d5"
+punctuation = "#cdd6f4"
+"punctuation.special" = "#f38ba8"
+delimiter = "#cdd6f4"
+attribute = "#fab387"
+tag = "#f38ba8"
+label = "#f38ba8"
+module = "#f9e2af"
+"text.title" = { fg = "#f38ba8", bold = true }
+"text.literal" = "#a6e3a1"
+"text.emphasis" = { italic = true }
+"text.strong" = { bold = true }
+"text.uri" = { fg = "#94e2d5", underline = true }
+"text.reference" = "#89b4fa"

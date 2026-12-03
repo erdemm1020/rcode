@@ -18,6 +18,8 @@ pub(super) struct State {
     /// The button went down in the terminal.
     pub(super) in_terminal: bool,
     resizing: Option<Handle>,
+    /// The button went down on a tab, which a drag moves.
+    tab: bool,
     /// Pane, position, time and count of the last click.
     click: Option<(PaneId, usize, Instant, u8)>,
     /// The tab or explorer row last clicked, and when.
@@ -52,7 +54,10 @@ impl App {
         let at = (event.column, event.row).into();
         match event.kind {
             K::Moved => self.point_at(event),
-            _ => self.link = None,
+            _ => {
+                self.link = None;
+                self.close_info();
+            }
         }
         if self.mouse.resizing.is_some() {
             return match event.kind {
@@ -66,6 +71,13 @@ impl App {
                 _ => None,
             };
         }
+        if self.mouse.tab {
+            match event.kind {
+                K::Drag(MouseButton::Left) => return self.drag_tab(event.column, event.row),
+                K::Up(_) | K::Down(_) => self.mouse.tab = false,
+                _ => {}
+            }
+        }
         if self.mouse.in_terminal && matches!(event.kind, K::Up(_) | K::Drag(_)) {
             self.mouse.in_terminal = !matches!(event.kind, K::Up(_));
             return Some(self.in_terminal(event));
@@ -78,6 +90,12 @@ impl App {
             && let Ok(action) = self.menu_mouse(event)
         {
             return action;
+        }
+        if self.git_panel.is_some() {
+            return self.git_mouse(event);
+        }
+        if self.market().is_some() {
+            return self.market_mouse(event);
         }
         if self.settings.is_some() {
             return self.settings_mouse(event);
@@ -148,6 +166,7 @@ impl App {
                         area.hits.iter().find(|h| (h.start..h.end).contains(&event.column))?;
                     let (index, cross) = (hit.index, hit.close == event.column);
                     self.dispatch(Action::FocusPane(area.pane));
+                    self.mouse.tab = button == MouseButton::Left && !cross;
                     Some(if cross || button == MouseButton::Middle {
                         Action::CloseTab(index)
                     } else if self.clicked_twice(Entry::Tab(area.pane, index)) {
@@ -163,46 +182,6 @@ impl App {
             }
             _ => None,
         }
-    }
-
-    /// Opens the menu of what is under the pointer.
-    fn right_click(
-        &mut self,
-        event: MouseEvent,
-        pane: Option<PaneArea>,
-        on_tree: bool,
-    ) -> Option<Action> {
-        let at = (event.column, event.row);
-        if on_tree {
-            let row = usize::from(event.row - self.screen().explorer.y);
-            let tree = self.tree.as_mut()?;
-            // Below the last entry, the menu is about the folder itself.
-            let index = Some(tree.top + row).filter(|&i| i < tree.rows().len()).unwrap_or(0);
-            tree.select(index);
-            self.tree_menu(at);
-            return None;
-        }
-        let area = pane?;
-        if area.tabs.contains(at.into()) {
-            let hit = area.hits.iter().find(|h| (h.start..h.end).contains(&event.column))?;
-            let index = hit.index;
-            self.dispatch(Action::FocusPane(area.pane));
-            self.dispatch(Action::ActivateTab(index));
-            self.tab_menu(at);
-            return None;
-        }
-        // Some macOS terminals report Ctrl+click as the right button.
-        if event.modifiers.intersects(KeyModifiers::CONTROL | KeyModifiers::ALT) {
-            return self.press(&area, event);
-        }
-        self.dispatch(Action::FocusPane(area.pane));
-        let row = usize::from(event.row.saturating_sub(area.text.y));
-        let pos = self.position_at(&area, event.column, self.view().top + row);
-        if !self.selection().is_some_and(|s| s.contains(&pos)) {
-            self.dispatch(Action::PlaceCursor { pos, extend: false });
-        }
-        self.editor_menu(at);
-        None
     }
 
     /// True for the second click of a double click on a tab or explorer row.
@@ -225,9 +204,12 @@ impl App {
         if screen.explorer_edge.contains(at) {
             return Some(Handle::Explorer);
         }
+        if screen.terminal_edge.contains(at) {
+            return Some(Handle::Side);
+        }
         if screen.terminal_bar.contains(at) {
             let busy = on_tab(&screen.terminal_tabs) || screen.terminal_new.contains(at);
-            return (!busy).then_some(Handle::Terminal);
+            return (!busy && !self.terminals.on_side()).then_some(Handle::Terminal);
         }
         if screen.panes.iter().any(|p| p.tabs.contains(at) && on_tab(&p.hits)) {
             return None;
@@ -260,21 +242,11 @@ impl App {
         }
     }
 
-    /// Document position under column `x` of `line` in the focused pane.
-    fn position_at(&self, area: &PaneArea, x: u16, line: usize) -> usize {
-        let doc = self.doc();
-        if line >= doc.rope().len_lines() {
-            return doc.rope().len_chars();
-        }
-        let col = usize::from(x.saturating_sub(area.text.x + area.gutter)) + self.view().left;
-        doc.pos_at_visual(line, col)
-    }
-
     /// Left button down in the text of a pane.
-    fn press(&mut self, area: &PaneArea, event: MouseEvent) -> Option<Action> {
+    pub(super) fn press(&mut self, area: &PaneArea, event: MouseEvent) -> Option<Action> {
         self.dispatch(Action::FocusPane(area.pane));
-        let row = usize::from(event.row.saturating_sub(area.text.y));
-        let pos = self.position_at(area, event.column, self.view().top + row);
+        let row = event.row as isize - area.text.y as isize;
+        let pos = self.position_at(area, event.column, row.max(0));
         // Ctrl or Alt click: go to the definition of what was clicked.
         if event.modifiers.intersects(KeyModifiers::CONTROL | KeyModifiers::ALT) {
             self.dispatch(Action::PlaceCursor { pos, extend: false });
@@ -303,14 +275,14 @@ impl App {
     fn drag(&mut self, event: MouseEvent) -> Option<Action> {
         let pane = self.mouse.dragging.filter(|&p| p == self.workspace.active_pane())?;
         let area = self.pane_area(pane)?;
-        let (top, text) = (self.view().top, area.text);
-        // Dragging past an edge scrolls one line at a time.
-        let line = match event.row {
-            y if y < text.y => top.saturating_sub(1),
-            y if y >= text.bottom() => top + usize::from(text.height),
-            y => top + usize::from(y - text.y),
+        let text = area.text;
+        // Dragging past an edge scrolls one row at a time.
+        let row = match event.row {
+            y if y < text.y => -1,
+            y if y >= text.bottom() => text.height as isize,
+            y => (y - text.y) as isize,
         };
-        let pos = self.position_at(area, event.column, line);
+        let pos = self.position_at(area, event.column, row);
         Some(Action::PlaceCursor { pos, extend: true })
     }
 }

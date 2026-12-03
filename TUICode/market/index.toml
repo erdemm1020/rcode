@@ -1,0 +1,225 @@
+# Catalogue des thèmes proposés par le marché. Écrit par scripts/themes.py.
+
+[[theme]]
+name = "dracula"
+title = "Dracula"
+dark = true
+after = "Dracula Theme"
+licence = "MIT"
+
+[[theme]]
+name = "nord"
+title = "Nord"
+dark = true
+after = "Arctic Ice Studio"
+licence = "MIT"
+
+[[theme]]
+name = "gruvbox-dark"
+title = "Gruvbox sombre"
+dark = true
+after = "morhetz"
+licence = "MIT"
+
+[[theme]]
+name = "solarized-dark"
+title = "Solarized sombre"
+dark = true
+after = "Ethan Schoonover"
+licence = "MIT"
+
+[[theme]]
+name = "monokai"
+title = "Monokai"
+dark = true
+after = "Wimer Hazenberg, version de VS Code"
+licence = "MIT"
+
+[[theme]]
+name = "tokyo-night"
+title = "Tokyo Night"
+dark = true
+after = "enkia"
+licence = "MIT"
+
+[[theme]]
+name = "tokyo-night-storm"
+title = "Tokyo Night Storm"
+dark = true
+after = "enkia"
+licence = "MIT"
+
+[[theme]]
+name = "catppuccin-mocha"
+title = "Catppuccin Mocha"
+dark = true
+after = "Catppuccin"
+licence = "MIT"
+
+[[theme]]
+name = "catppuccin-macchiato"
+title = "Catppuccin Macchiato"
+dark = true
+after = "Catppuccin"
+licence = "MIT"
+
+[[theme]]
+name = "catppuccin-frappe"
+title = "Catppuccin Frappé"
+dark = true
+after = "Catppuccin"
+licence = "MIT"
+
+[[theme]]
+name = "rose-pine"
+title = "Rosé Pine"
+dark = true
+after = "Rosé Pine"
+licence = "MIT"
+
+[[theme]]
+name = "rose-pine-moon"
+title = "Rosé Pine Moon"
+dark = true
+after = "Rosé Pine"
+licence = "MIT"
+
+[[theme]]
+name = "kanagawa-wave"
+title = "Kanagawa Wave"
+dark = true
+after = "rebelot"
+licence = "MIT"
+
+[[theme]]
+name = "kanagawa-dragon"
+title = "Kanagawa Dragon"
+dark = true
+after = "rebelot"
+licence = "MIT"
+
+[[theme]]
+name = "everforest-dark"
+title = "Everforest sombre"
+dark = true
+after = "sainnhe"
+licence = "MIT"
+
+[[theme]]
+name = "ayu-dark"
+title = "Ayu sombre"
+dark = true
+after = "dempfi"
+licence = "MIT"
+
+[[theme]]
+name = "ayu-mirage"
+title = "Ayu Mirage"
+dark = true
+after = "dempfi"
+licence = "MIT"
+
+[[theme]]
+name = "github-dark"
+title = "GitHub sombre"
+dark = true
+after = "Primer"
+licence = "MIT"
+
+[[theme]]
+name = "night-owl"
+title = "Night Owl"
+dark = true
+after = "Sarah Drasner"
+licence = "MIT"
+
+[[theme]]
+name = "palenight"
+title = "Palenight"
+dark = true
+after = "Material Theme"
+licence = "MIT"
+
+[[theme]]
+name = "horizon"
+title = "Horizon"
+dark = true
+after = "jolaleye"
+licence = "MIT"
+
+[[theme]]
+name = "synthwave-84"
+title = "SynthWave '84"
+dark = true
+after = "Robb Owen"
+licence = "MIT"
+
+[[theme]]
+name = "iceberg"
+title = "Iceberg"
+dark = true
+after = "cocopon"
+licence = "MIT"
+
+[[theme]]
+name = "gruvbox-light"
+title = "Gruvbox clair"
+dark = false
+after = "morhetz"
+licence = "MIT"
+
+[[theme]]
+name = "solarized-light"
+title = "Solarized clair"
+dark = false
+after = "Ethan Schoonover"
+licence = "MIT"
+
+[[theme]]
+name = "catppuccin-latte"
+title = "Catppuccin Latte"
+dark = false
+after = "Catppuccin"
+licence = "MIT"
+
+[[theme]]
+name = "rose-pine-dawn"
+title = "Rosé Pine Dawn"
+dark = false
+after = "Rosé Pine"
+licence = "MIT"
+
+[[theme]]
+name = "ayu-light"
+title = "Ayu clair"
+dark = false
+after = "dempfi"
+licence = "MIT"
+
+[[theme]]
+name = "github-light"
+title = "GitHub clair"
+dark = false
+after = "Primer"
+licence = "MIT"
+
+[[theme]]
+name = "everforest-light"
+title = "Everforest clair"
+dark = false
+after = "sainnhe"
+licence = "MIT"
+
+[[theme]]
+name = "tokyo-night-day"
+title = "Tokyo Night Day"
+dark = false
+after = "enkia"
+licence = "MIT"
+
+[[theme]]
+name = "kanagawa-lotus"
+title = "Kanagawa Lotus"
+dark = false
+after = "rebelot"
+licence = "MIT"

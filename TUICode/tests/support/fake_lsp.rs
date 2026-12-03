@@ -29,6 +29,8 @@ pub struct Options {
     pub delay: Option<&'static str>,
     /// Nothing has a definition.
     pub nowhere: bool,
+    /// Asks for changes nobody asked it for.
+    pub pushy: bool,
 }
 
 pub type Shared = Arc<Mutex<Log>>;
@@ -129,6 +131,9 @@ fn serve(
                 "textDocumentSync": {"openClose": true, "change": 2, "save": {}},
                 "completionProvider": {"triggerCharacters": ["."], "resolveProvider": true},
                 "definitionProvider": true, "referencesProvider": true, "renameProvider": true,
+                "hoverProvider": true, "documentFormattingProvider": true,
+                "codeActionProvider": true,
+                "executeCommandProvider": {"commands": ["fake.apply"]},
             }})),
             "initialized" => {
                 send(json!({"jsonrpc": "2.0", "id": "cfg", "method": "workspace/configuration",
@@ -139,6 +144,9 @@ fn serve(
                 let text = params["textDocument"]["text"].as_str().unwrap().to_string();
                 documents.insert(uri.clone(), text);
                 send(diagnostics(&uri, &documents[&uri], utf8));
+                if options.pushy {
+                    send(apply_edit(&uri, "# uninvited\n"));
+                }
                 None
             }
             "textDocument/didChange" => {
@@ -208,6 +216,45 @@ fn serve(
                     .collect();
                 Some(json!({"documentChanges": changes}))
             }
+            "textDocument/hover" => {
+                let text = &documents[&uri];
+                let (from, to) = word(text, offset(text, &params["position"], utf8));
+                let value = format!(
+                    "```python\ndef {}() -> int\n```\n---\nRenvoie le **nom**.",
+                    &text[from..to]
+                );
+                match from == to {
+                    true => Some(Value::Null),
+                    false => Some(json!({"contents": {"kind": "markdown", "value": value}})),
+                }
+            }
+            // Doubled spaces become single ones.
+            "textDocument/formatting" => {
+                let text = &documents[&uri];
+                let edits: Vec<Value> = text
+                    .match_indices("  ")
+                    .map(|(i, _)| json!({"range": range(text, i, i + 1, utf8), "newText": ""}))
+                    .collect();
+                Some(Value::Array(edits))
+            }
+            "textDocument/codeAction" if options.nowhere => Some(json!([])),
+            "textDocument/codeAction" => {
+                let top = json!({"line": 0, "character": 0});
+                let edit = json!({"range": {"start": top, "end": top}, "newText": "# fixed\n"});
+                let mut changes = serde_json::Map::new();
+                changes.insert(uri.clone(), json!([edit]));
+                Some(json!([
+                    {"title": "Ajouter un en-tête", "kind": "quickfix",
+                        "edit": {"changes": changes}},
+                    {"title": "Lancer la commande", "command": "fake.apply",
+                        "arguments": [uri]},
+                ]))
+            }
+            "workspace/executeCommand" => {
+                let target = params["arguments"][0].as_str().unwrap_or("");
+                send(apply_edit(target, "# by command\n"));
+                Some(Value::Null)
+            }
             "shutdown" => Some(Value::Null),
             "exit" => return,
             _ => None,
@@ -221,6 +268,16 @@ fn serve(
             }
         }
     }
+}
+
+/// A request of the server's: insert `text` at the top of a file.
+fn apply_edit(uri: &str, text: &str) -> Value {
+    let top = json!({"line": 0, "character": 0});
+    let mut changes = serde_json::Map::new();
+    changes
+        .insert(uri.to_string(), json!([{"range": {"start": top, "end": top}, "newText": text}]));
+    json!({"jsonrpc": "2.0", "id": "apply", "method": "workspace/applyEdit",
+        "params": {"edit": {"changes": changes}}})
 }
 
 /// An error on every "BAD", a warning on every "WARN".

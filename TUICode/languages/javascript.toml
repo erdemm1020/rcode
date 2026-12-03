@@ -6,6 +6,7 @@ language_id = "javascript"
 roots = ["package.json", "jsconfig.json", "tsconfig.json"]
 line_comment = "//"
 pairs = ["()", "[]", "{}", '""', "''", "``"]
+color_preview = true
 
 [server]
 command = "typescript-language-server"

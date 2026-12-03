@@ -1,0 +1,65 @@
+# Horizon, d'après jolaleye. Écrit par scripts/themes.py.
+inherits = "one-dark"
+
+[ui]
+text = { fg = "#d5d8da", bg = "#1c1e26" }
+current_line = { bg = "#232530" }
+gutter = "#4c4e5c"
+gutter_current = "#d5d8da"
+selection = { bg = "#2e303e" }
+search_match = { bg = "#6a544d" }
+status = { fg = "#d5d8da", bg = "#232530" }
+label = { fg = "#e4e6e7", bold = true }
+hint = "#6c6f93"
+ghost = { fg = "#6c6f93", italic = true }
+link = { fg = "#26bbd9", underline = true }
+separator = { fg = "#393b46", bg = "#1c1e26" }
+tab_bar = { fg = "#6c6f93", bg = "#16161c" }
+tab_shown = { fg = "#d5d8da", bg = "#1c1e26" }
+tab_focused = { fg = "#e4e6e7", bg = "#1c1e26", bold = true }
+panel = { fg = "#d5d8da", bg = "#16161c" }
+panel_root = { fg = "#e4e6e7", bg = "#16161c", bold = true }
+panel_selected = { fg = "#d5d8da", bg = "#232530" }
+panel_focused = { fg = "#e4e6e7", bg = "#592f3f" }
+popup = { fg = "#d5d8da", bg = "#16161c" }
+popup_border = { fg = "#6c6f93", bg = "#16161c" }
+error = { fg = "#e95678", underline = true }
+error_gutter = { fg = "#e95678", bold = true }
+warning = { fg = "#fab795", underline = true }
+warning_gutter = { fg = "#fab795", bold = true }
+information = { fg = "#26bbd9", underline = true }
+git_added = "#29d398"
+git_modified = "#f09483"
+git_deleted = "#e95678"
+
+[syntax]
+comment = { fg = "#6c6f93", italic = true }
+keyword = "#b877db"
+string = "#f09483"
+"string.escape" = "#59e3e3"
+"string.special" = "#59e3e3"
+escape = "#59e3e3"
+number = "#f09483"
+boolean = "#f09483"
+constant = "#f09483"
+function = "#26bbd9"
+"function.macro" = "#59e3e3"
+constructor = "#fab795"
+type = "#fab795"
+property = "#e95678"
+"variable.builtin" = "#e95678"
+"variable.parameter" = { fg = "#f09483", italic = true }
+operator = "#59e3e3"
+punctuation = "#d5d8da"
+"punctuation.special" = "#e95678"
+delimiter = "#d5d8da"
+attribute = "#f09483"
+tag = "#e95678"
+label = "#e95678"
+module = "#fab795"
+"text.title" = { fg = "#e95678", bold = true }
+"text.literal" = "#29d398"
+"text.emphasis" = { italic = true }
+"text.strong" = { bold = true }
+"text.uri" = { fg = "#59e3e3", underline = true }
+"text.reference" = "#26bbd9"

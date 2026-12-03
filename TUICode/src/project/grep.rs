@@ -34,6 +34,11 @@ fn read(path: &Path) -> Option<String> {
     String::from_utf8(bytes).ok()
 }
 
+/// What is shown of a line.
+pub fn preview(line: &str) -> String {
+    line.trim().chars().take(PREVIEW).collect()
+}
+
 /// Sends the hits file by file. `open` holds the unsaved text of some files.
 /// True when stopped at `MAX_HITS`.
 pub fn grep(
@@ -80,7 +85,7 @@ pub fn grep(
                 path: path.to_path_buf(),
                 line: number,
                 byte: line.char_indices().nth(at).map_or(0, |c| c.0),
-                preview: line.trim().chars().take(PREVIEW).collect(),
+                preview: preview(line),
             });
         }
         if !hits.is_empty() {

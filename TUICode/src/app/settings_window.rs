@@ -223,6 +223,7 @@ impl App {
                 ' ' => Confirm,
                 'r' => Delete,
                 'o' => OpenConfig,
+                't' => ThemeMarket,
                 '/' => {
                     (window.searching, window.row, window.top) = (true, 0, 0);
                     return;
@@ -254,6 +255,7 @@ impl App {
                 self.settings = None;
                 self.open_config();
             }
+            ThemeMarket => self.open_market(),
             Quit => {
                 self.settings = None;
                 self.run(Quit);

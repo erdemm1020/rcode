@@ -14,6 +14,10 @@ impl App {
     pub(super) fn route(&mut self, action: Action) {
         if self.menu.is_some() {
             self.menu_action(action);
+        } else if self.git_panel.is_some() {
+            self.git_panel_action(action);
+        } else if self.market().is_some() {
+            self.market_action(action);
         } else if self.settings.is_some() {
             self.settings_action(action);
         } else if self.palette.is_some() {
@@ -47,6 +51,10 @@ impl App {
             Indent if self.suggestion().is_some() => _ = self.accept_suggestion(),
             Palette => self.open_palette(),
             SaveAll => self.save_all(),
+            ShowInfo => self.show_info(),
+            FormatDocument => self.format_document(),
+            QuickFix => self.quick_fix(),
+            ApplyFix(index) => self.apply_fix(index),
             Complete | GotoDefinition | FindReferences | RenameSymbol | GoBack | NextDiagnostic
             | PrevDiagnostic | Diagnostics | RestartServers => {
                 self.code_action(action);
@@ -94,7 +102,11 @@ impl App {
                 self.focus_editor();
             }
             ClosePane => self.close_pane(),
-            Scroll { pane, lines, cols } => self.workspace.scroll(pane, lines, cols),
+            Scroll { pane, lines, cols } => {
+                let room = self.pane_area(pane).and_then(|a| self.room(a));
+                self.workspace.scroll(pane, lines, cols, room);
+            }
+            ToggleWrap => self.toggle_wrap(),
             ToggleExplorer => self.toggle_explorer(),
             FocusExplorer => self.toggle_explorer_focus(),
             Refresh => self.refresh_tree(),
@@ -105,6 +117,11 @@ impl App {
             ExplorerClick(row) => self.click_tree(row),
             ExplorerKeep(row) => self.keep_from_tree(row),
             KeepTab => self.workspace.keep_tab(),
+            MoveTabLeft | MoveTabRight => self.shift_tab(action == MoveTabRight),
+            MoveTab { pane, index } => {
+                self.workspace.move_tab(pane, index);
+                self.focus_editor();
+            }
             ContextMenu => self.keyboard_menu(),
             CloseOthers => self.close_others(),
             CopyPath | CopyRelativePath => self.copy_path(action == CopyRelativePath),
@@ -112,6 +129,8 @@ impl App {
             OpenAside => self.open_aside(),
             ExplorerScroll(lines) => self.scroll_tree(lines),
             ToggleTerminal => self.toggle_terminal(),
+            ClaudeCode => self.claude_code(),
+            SendToClaude => self.send_to_claude(),
             NewTerminal => self.new_terminal(),
             CloseTerminal => self.close_terminal(),
             NextTerminal | PrevTerminal => {
@@ -130,6 +149,8 @@ impl App {
             FocusEditor => self.focus_editor(),
             VimKey(key) => self.vim_key(key),
             Settings => self.open_settings(),
+            ThemeMarket => self.open_market(),
+            GitPanel => self.open_git_panel(),
             OpenConfig => self.open_config(),
             ToggleVim => self.toggle_vim(),
             VimMouseDone => self.vim_after_mouse(),
@@ -141,6 +162,7 @@ impl App {
                 self.git_action(action);
             }
             SearchProject => self.open_project_search(),
+            ReplaceInProject => self.open_project_replace(),
             _ if self.focus == Focus::Explorer => self.tree_action(action),
             _ if self.focus == Focus::Terminal => self.terminal_action(action),
             _ => self.edit(action),

@@ -124,8 +124,8 @@ mod pty {
     use std::time::{Duration, Instant};
 
     fn start(args: &[&str]) -> (Pty, Receiver<Signal>) {
-        let shell =
-            Shell { program: "/bin/sh".into(), args: args.iter().map(|a| a.to_string()).collect() };
+        let args = args.iter().map(|a| a.to_string()).collect();
+        let shell = Shell { program: "/bin/sh".into(), args, without: &[] };
         let (sender, signals) = channel();
         let pty = Pty::spawn(&shell, Path::new("/"), 24, 80, move |s| {
             let _ = sender.send(s);
@@ -208,7 +208,7 @@ mod pty {
 
     #[test]
     fn a_missing_shell_is_an_error() {
-        let shell = Shell { program: "/no/such/shell".into(), args: vec![] };
+        let shell = Shell { program: "/no/such/shell".into(), args: vec![], without: &[] };
         assert!(Pty::spawn(&shell, Path::new("/"), 24, 80, |_| {}).is_err());
     }
 }

@@ -4,11 +4,17 @@ use super::{App, Pending, PromptKind};
 use crate::cli::FileArg;
 use crate::images::is_image;
 use crate::text::Document;
+use crate::workspace::DocId;
 use std::path::{Path, PathBuf};
 
 impl App {
     /// Opens the command line arguments; the first file becomes active.
     pub fn open_args(&mut self, args: &[FileArg]) {
+        // The session of a folder comes back first; the files asked for go on top.
+        if let Some(folder) = args.iter().find(|a| a.path.is_dir()) {
+            self.show_folder(&folder.path);
+            self.restore_session(&folder.path);
+        }
         let mut first = None;
         let mut folder = None;
         for arg in args {
@@ -30,11 +36,17 @@ impl App {
         if let Some((doc, _)) = &first {
             self.workspace.show(*doc);
         }
-        if let Some(folder) = folder {
-            self.show_folder(folder);
-            if let Some((_, path)) = first {
-                self.reveal_in_tree(&path);
-                self.focus = Focus::Editor;
+        if folder.is_some() {
+            match first {
+                Some((_, path)) => {
+                    self.reveal_in_tree(&path);
+                    self.focus = Focus::Editor;
+                }
+                None => {
+                    if self.doc().path().is_none() {
+                        self.focus = Focus::Explorer;
+                    }
+                }
             }
         }
         self.view.follow = true;
@@ -94,7 +106,11 @@ impl App {
             Some(path) if self.doc().changed_on_disk() => {
                 self.ask(PromptKind::Confirm(Pending::Overwrite(path)));
             }
-            Some(_) => self.write(None),
+            Some(_) => {
+                if !self.format_then_save() {
+                    self.write(None);
+                }
+            }
         }
     }
 
@@ -110,7 +126,16 @@ impl App {
 
     /// Writes the active document, under a new name if given. No questions asked.
     pub(super) fn write(&mut self, new_path: Option<PathBuf>) {
-        let doc = self.doc_mut();
+        self.write_document(self.view().doc, new_path);
+    }
+
+    /// Writes an open document; one changed by someone else is left unsaved
+    /// unless a new name was given or the user already said yes.
+    pub(super) fn write_document(&mut self, id: DocId, new_path: Option<PathBuf>) {
+        if id != self.view().doc && self.workspace.document(id).changed_on_disk() {
+            return self.notify("Non enregistré : le fichier a changé sur le disque");
+        }
+        let doc = self.workspace.document_mut(id);
         let result = match new_path.filter(|p| doc.path() != Some(p)) {
             Some(path) => doc.save_as(&path),
             None => doc.save(),
@@ -122,7 +147,7 @@ impl App {
                 self.notify(&format!("Enregistré : {name}"));
                 self.refresh_tree();
                 self.refresh_git();
-                if let Some(path) = self.doc().path().map(Path::to_path_buf) {
+                if let Some(path) = self.workspace.document(id).path().map(Path::to_path_buf) {
                     self.reload_config(&path);
                 }
             }

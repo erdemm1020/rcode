@@ -1,5 +1,6 @@
 //! Application state. Every input becomes an `Action`, executed here.
 mod autosave;
+mod claude;
 mod code;
 mod completion;
 mod dispatch;
@@ -8,19 +9,27 @@ mod entries;
 mod files;
 mod filetree;
 mod find;
+mod fixes;
+mod format;
 mod git;
+mod git_panel;
+mod info;
 mod link;
 mod lookup;
+mod market;
 mod menu;
 mod mouse;
+mod mouse_tabs;
 mod mouse_terminal;
 mod navigate;
 mod palette;
 mod pictures;
 mod prompt;
 mod rename;
+mod replace;
 mod resize;
 mod search;
+mod session;
 mod settings;
 mod settings_window;
 mod suggest;
@@ -30,9 +39,13 @@ pub mod tui;
 mod view;
 mod vim;
 mod watch;
+mod wrap;
 
 pub use code::Problem;
 pub use completion::Completion;
+pub use git_panel::{GitAreas, GitPanel};
+pub use info::{Info, InfoKind, InfoLine, Subject};
+pub use market::{MarketAreas, MarketWindow, ThemeRow, ThemeState};
 pub use menu::{Entry, Menu};
 pub use palette::{Item, Mode as PaletteMode, Palette, Target};
 pub use pictures::Picture;
@@ -40,6 +53,7 @@ pub use prompt::{Field, Pending, Prompt, PromptKind};
 pub use settings_window::{Control, SettingRow, SettingsAreas, SettingsWindow, first_category};
 pub use syntax::Message;
 pub use view::{PaneArea, Screen, TabHit};
+pub use wrap::TextRow;
 
 use crate::action::Action;
 use crate::clipboard::Clipboard;
@@ -76,6 +90,10 @@ pub struct App {
     /// Which part receives the keys.
     focus: Focus,
     terminals: Panel,
+    /// Text to paste into Claude Code once it is ready.
+    for_claude_later: Option<String>,
+    /// Columns of the panel on the right, once chosen.
+    side_width: Option<u16>,
     explorer_width: u16,
     terminal_height: u16,
     /// Disk versions already reported to the user, per document.
@@ -110,6 +128,16 @@ pub struct App {
     popup: Option<Completion>,
     menu: Option<Menu>,
     settings: Option<SettingsWindow>,
+    market: market::State,
+    session: session::State,
+    git_panel: Option<GitPanel>,
+    info: info::State,
+    /// A save waiting for the document to be formatted.
+    formatting: Option<format::Waiting>,
+    /// The fixes listed in the menu.
+    fixes: Option<fixes::Fixes>,
+    /// Where deleted files go; without it, they are removed for good.
+    trash: Option<crate::recycle::Trash>,
     /// The name under the pointer while Ctrl is held.
     link: Option<link::Link>,
     /// Definitions searched for without a server.
@@ -145,6 +173,8 @@ impl App {
             tree_visible: false,
             focus: Focus::Editor,
             terminals: Panel::default(),
+            for_claude_later: None,
+            side_width: None,
             messages: None,
             prompt: None,
             palette: None,
@@ -161,12 +191,20 @@ impl App {
             popup: None,
             menu: None,
             settings: None,
+            market: Default::default(),
+            session: Default::default(),
+            git_panel: None,
+            info: Default::default(),
+            formatting: None,
+            fixes: None,
+            trash: None,
             link: None,
             lookups: Default::default(),
             awaited: None,
             wanted: None,
         };
         errors.iter().for_each(|e| app.notify(e));
+        app.view.wrap = app.config.editor.word_wrap;
         app.set_controls();
         app
     }
@@ -176,8 +214,13 @@ impl App {
         self.code.manager.set_connector(connector);
     }
 
+    pub fn set_trash(&mut self, trash: crate::recycle::Trash) {
+        self.trash = Some(trash);
+    }
+
     /// Ends the terminals and waits for the language servers to exit.
     pub fn shutdown(&mut self) {
+        self.save_session();
         self.terminals = Panel::default();
         self.code.manager.shutdown();
     }
@@ -261,7 +304,8 @@ impl App {
     }
 
     fn context(&self) -> Context {
-        if self.menu.is_some() || self.settings.is_some() || self.palette.is_some() {
+        let window = self.settings.is_some() || self.market().is_some() || self.git_panel.is_some();
+        if self.menu.is_some() || window || self.palette.is_some() {
             Context::List
         } else if self.prompt.is_some() {
             Context::Prompt
@@ -285,6 +329,7 @@ impl App {
         let typing = matches!(event, Event::Key(_) | Event::Paste(_));
         if matches!(event, Event::Key(_) | Event::Paste(_) | Event::Resize(..)) {
             self.link = None;
+            self.close_info();
         }
         if matches!(event, Event::Resize(..)) {
             self.menu = None;

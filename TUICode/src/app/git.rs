@@ -39,6 +39,15 @@ pub(super) struct Git {
 }
 
 impl Git {
+    pub fn send(&self, job: Job) -> bool {
+        self.worker.send(job)
+    }
+
+    /// A text to show in a tab was asked for.
+    pub fn expect_view(&mut self) {
+        self.views += 1;
+    }
+
     /// Forgets everything but the thread, as when Git is turned off.
     pub fn clear(&mut self) {
         let worker = std::mem::take(&mut self.worker);
@@ -70,6 +79,7 @@ impl App {
     pub fn git_busy(&self) -> bool {
         let git = &self.git;
         git.asking_status
+            || self.git_panel.as_ref().is_some_and(|p| p.busy)
             || !git.asked.is_empty()
             || git.views > 0
             || git.marks.values().any(|m| m.waiting)
@@ -166,6 +176,8 @@ impl App {
                     *entry = Marks { revision: Some(revision), list: marks, waiting: false };
                 }
             }
+            Reply::Changes { found, failed } => self.changes_arrived(found, failed),
+            Reply::Committed(result) => self.committed(result),
             Reply::View { title, text } => {
                 self.git.views = self.git.views.saturating_sub(1);
                 match text {

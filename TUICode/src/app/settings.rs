@@ -16,7 +16,7 @@ impl App {
         self.folder.as_ref().map(|f| f.join("config.toml"))
     }
 
-    fn themes(&self) -> Vec<String> {
+    pub(super) fn themes(&self) -> Vec<String> {
         let folder = self.folder.as_ref().map(|f| f.join("themes"));
         let files = folder.and_then(|f| std::fs::read_dir(f).ok());
         let mut names: Vec<String> = files
@@ -52,6 +52,19 @@ impl App {
         }
         self.apply_config(config);
         self.persist(&[(setting.section, setting.key.to_string(), None)]);
+    }
+
+    pub(super) fn themes_folder(&self) -> Option<PathBuf> {
+        self.folder.as_ref().map(|f| f.join("themes"))
+    }
+
+    /// Uses a theme, now and from now on.
+    pub(super) fn set_theme(&mut self, name: &str) {
+        let mut config = self.config.clone();
+        config.ui.theme = name.to_string();
+        let value = format!("\"{name}\"");
+        self.apply_config(config);
+        self.persist(&[("ui", "theme".into(), Some(value))]);
     }
 
     /// Back to the default keys of a command.
@@ -179,6 +192,9 @@ impl App {
             let (theme, error) = Theme::load(&new.ui.theme, themes.as_deref());
             self.theme = theme;
             error.iter().for_each(|e| self.notify(e));
+        }
+        if new.editor.word_wrap != old.editor.word_wrap {
+            self.set_wrap(new.editor.word_wrap);
         }
         if !new.editor.preview_tabs {
             self.workspace.keep_all_tabs();

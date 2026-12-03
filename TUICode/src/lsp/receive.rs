@@ -1,5 +1,6 @@
 //! What a server sends back.
 use super::client::{Capabilities, Incoming, Kind};
+use super::features::{self, CodeAction, Said};
 use super::manager::Manager;
 use super::position::Encoding;
 use super::protocol::{self, CompletionItem, Location, TextChange, WorkspaceEdit};
@@ -31,6 +32,27 @@ pub enum Event {
         edit: WorkspaceEdit,
         encoding: Encoding,
     },
+    Info {
+        ticket: u64,
+        lines: Vec<Said>,
+    },
+    /// `failed`: why there is nothing to apply.
+    Formatted {
+        ticket: u64,
+        changes: Vec<TextChange>,
+        encoding: Encoding,
+        failed: Option<String>,
+    },
+    Actions {
+        ticket: u64,
+        actions: Vec<CodeAction>,
+        encoding: Encoding,
+    },
+    /// Changes made by a command the user chose.
+    Apply {
+        edit: WorkspaceEdit,
+        encoding: Encoding,
+    },
     Notice(String),
 }
 
@@ -55,6 +77,14 @@ impl Manager {
         let params = &message["params"];
         if let Some(method) = message["method"].as_str() {
             if let Some(request) = message.get("id") {
+                if method == "workspace/applyEdit" && client.expects_edit {
+                    let encoding = client.capabilities.as_ref()?.encoding;
+                    client.accept_edit(request);
+                    return Some(Event::Apply {
+                        edit: protocol::workspace_edit(&params["edit"]),
+                        encoding,
+                    });
+                }
                 client.answer(request, method, params);
                 return None;
             }
@@ -86,13 +116,23 @@ impl Manager {
             return None;
         }
         let (kind, ticket) = client.pending.remove(&message["id"].as_u64()?)?;
+        if kind == Kind::Command {
+            client.expects_edit = false;
+        }
         if let Some(error) = message.get("error") {
             // -32800 cancelled, -32801 outdated: nothing worth saying.
             let silent = kind == Kind::Completion
                 || kind == Kind::Resolve
                 || kind == Kind::Hover
+                || kind == Kind::Info
                 || matches!(error["code"].as_i64(), Some(-32801 | -32800));
             let text = error["message"].as_str().unwrap_or("erreur");
+            // A file waiting to be saved must hear about it.
+            if kind == Kind::Format {
+                let encoding = client.capabilities.as_ref()?.encoding;
+                let failed = Some(format!("{} : {text}", client.name));
+                return Some(Event::Formatted { ticket, changes: Vec::new(), encoding, failed });
+            }
             return (!silent).then(|| Event::Notice(format!("{} : {text}", client.name)));
         }
         let result = &message["result"];
@@ -121,7 +161,15 @@ impl Manager {
             Kind::Rename => {
                 Event::Rename { ticket, edit: protocol::workspace_edit(result), encoding }
             }
-            Kind::Initialize => return None,
+            Kind::Info => Event::Info { ticket, lines: features::hover(result) },
+            Kind::Format => {
+                let changes = protocol::changes(result);
+                Event::Formatted { ticket, changes, encoding, failed: None }
+            }
+            Kind::Actions => {
+                Event::Actions { ticket, actions: features::code_actions(result), encoding }
+            }
+            Kind::Initialize | Kind::Command => return None,
         })
     }
 }

@@ -34,6 +34,10 @@ pub(super) enum Kind {
     Hover,
     References,
     Rename,
+    Info,
+    Format,
+    Actions,
+    Command,
 }
 
 #[derive(Clone)]
@@ -48,6 +52,9 @@ pub(super) struct Capabilities {
     pub definition: bool,
     pub references: bool,
     pub rename: bool,
+    pub hover: bool,
+    pub formatting: bool,
+    pub actions: bool,
 }
 
 impl Capabilities {
@@ -75,6 +82,9 @@ impl Capabilities {
             definition: provided("definitionProvider"),
             references: provided("referencesProvider"),
             rename: provided("renameProvider"),
+            hover: provided("hoverProvider"),
+            formatting: provided("documentFormattingProvider"),
+            actions: provided("codeActionProvider"),
         }
     }
 }
@@ -88,6 +98,8 @@ pub(super) struct Client {
     pub progress: BTreeMap<String, String>,
     /// Request id -> purpose and the editor's ticket.
     pub pending: HashMap<u64, (Kind, u64)>,
+    /// A command the user chose is running: its changes are wanted.
+    pub expects_edit: bool,
     writer: Option<Sender<Value>>,
     child: Option<Child>,
     last_id: u64,
@@ -139,6 +151,7 @@ impl Client {
             capabilities: None,
             progress: BTreeMap::new(),
             pending: HashMap::new(),
+            expects_edit: false,
             writer: Some(sender),
             child,
             last_id: 0,
@@ -169,11 +182,17 @@ impl Client {
                     "definition": {"linkSupport": true},
                     "references": {},
                     "rename": {},
+                    "hover": {"contentFormat": ["markdown", "plaintext"]},
+                    "formatting": {},
+                    "codeAction": {"codeActionLiteralSupport": {"codeActionKind": {"valueSet":
+                        ["", "quickfix", "refactor", "source", "source.organizeImports"]}}},
                 },
                 "workspace": {
                     "configuration": true,
                     "workspaceFolders": true,
                     "workspaceEdit": {"documentChanges": true},
+                    "applyEdit": true,
+                    "executeCommand": {},
                 },
                 "window": {"workDoneProgress": true},
             },
@@ -208,6 +227,10 @@ impl Client {
         }
     }
 
+    pub fn accept_edit(&self, id: &Value) {
+        self.send(json!({"jsonrpc": "2.0", "id": id, "result": {"applied": true}}));
+    }
+
     /// Answers the requests a server makes to the editor.
     pub fn answer(&self, id: &Value, method: &str, params: &Value) {
         let result = match method {
@@ -222,6 +245,7 @@ impl Client {
             "client/registerCapability"
             | "client/unregisterCapability"
             | "window/workDoneProgress/create" => Some(Value::Null),
+            // Reached only for changes nobody asked for.
             "workspace/applyEdit" => Some(json!({"applied": false})),
             _ => None,
         };

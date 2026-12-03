@@ -246,10 +246,22 @@ impl App {
         }
     }
 
+    /// The trash to use for a deletion, unless there is none or it is turned off.
+    pub fn trash_in_use(&self) -> Option<&crate::recycle::Trash> {
+        self.trash.as_ref().filter(|_| self.config.explorer.use_trash)
+    }
+
     /// Deletes after confirmation. Tabs with unsaved text stay open.
     pub(super) fn delete(&mut self, path: &Path) {
         let open = self.workspace.documents_under(path);
-        match fsops::delete(path) {
+        let (done, result) = match self.trash_in_use() {
+            // A trash that fails removes nothing: no silent loss.
+            Some(trash) => {
+                ("Mis à la corbeille", trash(path).map_err(|e| format!("corbeille : {e}")))
+            }
+            None => ("Supprimé", fsops::delete(path).map_err(|e| e.to_string())),
+        };
+        match result {
             Ok(()) => {
                 for id in open {
                     if !self.workspace.document(id).is_modified() {
@@ -257,13 +269,13 @@ impl App {
                     }
                 }
                 let name = self.display_path(path);
-                self.notify(&format!("Supprimé : {name}"));
+                self.notify(&format!("{done} : {name}"));
                 self.refresh_tree();
                 self.view.follow_list = true;
             }
             Err(e) => {
                 let name = self.display_path(path);
-                self.report(&name, e);
+                self.notify(&format!("Échec : {name} : {e}"));
             }
         }
     }

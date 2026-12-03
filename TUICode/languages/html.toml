@@ -1,0 +1,15 @@
+name = "HTML"
+grammar = "html"
+extensions = ["html", "htm", "xhtml"]
+tab_width = 2
+language_id = "html"
+roots = ["package.json"]
+pairs = ["()", "[]", "{}", '""', "''"]
+# The grammar rejects what templates add to a page.
+syntax_errors = false
+close_tags = true
+color_preview = true
+
+[server]
+command = "vscode-html-language-server"
+args = ["--stdio"]

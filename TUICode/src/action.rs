@@ -101,6 +101,18 @@ pub enum Action {
     OpenConfig,
     // Inside the settings window.
     SettingsClose,
+    /// Type and documentation of the name at the cursor.
+    ShowInfo,
+    FormatDocument,
+    /// Lists what the server proposes for the text at the cursor.
+    QuickFix,
+    ApplyFix(usize),
+    /// Opens the window where themes are installed.
+    ThemeMarket,
+    MarketClose,
+    MarketRow(usize),
+    /// Installs the theme of a row if needed, and uses it.
+    MarketUse(usize),
     SettingsCategory(usize),
     SettingsRow(usize),
     SettingsStep {
@@ -108,12 +120,25 @@ pub enum Action {
         delta: i64,
     },
     // Size of whatever has the focus.
+    /// Opens the window where files are indexed and committed.
+    GitPanel,
+    /// Folds long lines to the width of their pane, or not.
+    ToggleWrap,
+    /// Opens Claude Code on the right, or hides it.
+    ClaudeCode,
+    /// Pastes the selection into Claude Code, without sending it.
+    SendToClaude,
+    GitClose,
+    GitRow(usize),
+    /// Indexes the file of a row, or takes it out of the index.
+    GitToggle(usize),
     GitDiffFile,
     GitDiffProject,
     NextChange,
     PrevChange,
     FindFile,
     SearchProject,
+    ReplaceInProject,
     Wider,
     Narrower,
     Taller,
@@ -139,6 +164,14 @@ pub enum Action {
     /// Tabs of the focused pane.
     ActivateTab(usize),
     CloseTab(usize),
+    /// Moves the active tab one place.
+    MoveTabLeft,
+    MoveTabRight,
+    /// Takes the active tab to a place in a pane; sent while dragging it.
+    MoveTab {
+        pane: usize,
+        index: usize,
+    },
     /// Makes the temporary tab stay.
     KeepTab,
     /// Opens the context menu beside the cursor or the selection.
@@ -198,6 +231,8 @@ impl Action {
         "prev_pane" => PrevPane,
         "close_pane" => ClosePane,
         "keep_tab" => KeepTab,
+        "move_tab_left" => MoveTabLeft,
+        "move_tab_right" => MoveTabRight,
         "context_menu" => ContextMenu,
         "close_others" => CloseOthers,
         "copy_path" => CopyPath,
@@ -230,14 +265,23 @@ impl Action {
         "focus_editor" => FocusEditor,
         "terminal_page_up" => TerminalPageUp,
         "terminal_page_down" => TerminalPageDown,
+        "git_panel" => GitPanel,
+        "toggle_wrap" => ToggleWrap,
+        "claude_code" => ClaudeCode,
+        "send_to_claude" => SendToClaude,
         "git_diff" => GitDiffFile,
         "git_diff_project" => GitDiffProject,
         "next_change" => NextChange,
         "prev_change" => PrevChange,
         "find_file" => FindFile,
         "search_project" => SearchProject,
+        "replace_project" => ReplaceInProject,
         "toggle_vim" => ToggleVim,
         "settings" => Settings,
+        "theme_market" => ThemeMarket,
+        "show_info" => ShowInfo,
+        "format_document" => FormatDocument,
+        "quick_fix" => QuickFix,
         "open_config" => OpenConfig,
         "wider" => Wider,
         "narrower" => Narrower,

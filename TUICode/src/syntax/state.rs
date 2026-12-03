@@ -1,6 +1,6 @@
 //! The syntax tree of every open document, kept up to date by the worker.
 use super::worker::{self, Job, Parsed};
-use super::{Grammar, Language, SyntaxError, Tree, input_edit};
+use super::{Grammar, Language, Layer, SyntaxError, Tree, input_edit};
 use crate::text::TextEdit;
 use ropey::Rope;
 use std::collections::HashMap;
@@ -32,6 +32,8 @@ struct State {
     language: Option<String>,
     show_errors: bool,
     tree: Option<(Arc<Grammar>, Tree)>,
+    /// Blocks of other languages in that tree.
+    layers: Vec<Layer>,
     errors: Vec<SyntaxError>,
     /// Left uncoloured because of its size or the time it takes.
     plain: bool,
@@ -82,6 +84,7 @@ impl Highlighter {
                     if let Some((_, tree)) = state.tree.as_mut() {
                         tree.edit(&edit);
                     }
+                    state.layers.iter_mut().for_each(|l| l.edit(&edit));
                     if let Some(pending) = state.pending.as_mut() {
                         pending.edits.push(edit);
                     }
@@ -90,6 +93,7 @@ impl Highlighter {
             None => {
                 (state.stale, state.tree) = (true, None);
                 state.errors.clear();
+                state.layers.clear();
                 if let Some(pending) = state.pending.as_mut() {
                     pending.lost = true;
                 }
@@ -134,7 +138,11 @@ impl Highlighter {
                 None
             }
             Ok(Some(mut outcome)) => {
-                pending.edits.iter().for_each(|e| outcome.tree.edit(e));
+                for edit in &pending.edits {
+                    outcome.tree.edit(edit);
+                    outcome.layers.iter_mut().for_each(|l| l.edit(edit));
+                }
+                state.layers = outcome.layers;
                 state.errors = if state.show_errors { outcome.errors } else { Vec::new() };
                 state.tree = Some((outcome.grammar, outcome.tree));
                 None
@@ -154,6 +162,10 @@ impl Highlighter {
 
     pub fn tree(&self, id: usize) -> Option<(&Grammar, &Tree)> {
         self.documents.get(&id)?.tree.as_ref().map(|(g, t)| (g.as_ref(), t))
+    }
+
+    pub fn layers(&self, id: usize) -> &[Layer] {
+        self.documents.get(&id).map_or(&[], |s| &s.layers)
     }
 
     pub fn errors(&self, id: usize) -> &[SyntaxError] {

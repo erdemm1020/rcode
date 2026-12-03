@@ -42,9 +42,21 @@ impl App {
     /// The pointer moved, with or without the keys that make links.
     pub(super) fn point_at(&mut self, event: MouseEvent) {
         let held = event.modifiers.intersects(KeyModifiers::CONTROL | KeyModifiers::ALT);
-        let modal = self.menu.is_some() || self.settings.is_some();
+        let window = self.settings.is_some() || self.market().is_some() || self.git_panel.is_some();
+        let modal = self.menu.is_some() || window;
         let busy = modal || self.palette.is_some() || self.prompt.is_some();
-        let Some((area, pos)) = (held && !busy).then(|| self.text_under(event)).flatten() else {
+        if !held {
+            // A plain pointer resting somewhere asks what is there.
+            self.link = None;
+            if self.over_info(&event) {
+                return;
+            }
+            let quiet = !busy && self.popup.is_none();
+            let under = quiet.then(|| self.text_under(event)).flatten();
+            return self.rest_on(under.map(|(area, pos)| (area.pane, pos)));
+        }
+        self.close_info();
+        let Some((area, pos)) = (!busy).then(|| self.text_under(event)).flatten() else {
             self.link = None;
             return;
         };
@@ -108,14 +120,12 @@ impl App {
         let at = (event.column, event.row).into();
         let screen = self.screen();
         let area = screen.panes.iter().find(|p| p.text.contains(at))?.clone();
-        let shown = self.workspace.pane_by_id(area.pane)?;
-        let view = shown.views.get(shown.active)?;
-        let doc = self.workspace.document(view.doc);
-        let x = event.column.checked_sub(area.text.x + area.gutter)?;
-        let line = view.top + usize::from(event.row - area.text.y);
-        let pos = (line < doc.rope().len_lines())
-            .then(|| doc.pos_at_visual(line, usize::from(x) + view.left))?;
-        Some((area, pos))
+        event.column.checked_sub(area.text.x + area.gutter)?;
+        let row = usize::from(event.row - area.text.y);
+        // Nothing is under the pointer below the text.
+        (row < self.text_rows(&area).len())
+            .then(|| self.position_at(&area, event.column, row as isize))
+            .map(|pos| (area, pos))
     }
 
     /// The server says whether it knows a definition.

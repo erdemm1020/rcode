@@ -18,6 +18,8 @@ pub struct Rules {
     line_comment: Option<String>,
     pub auto_close: bool,
     pub auto_indent: bool,
+    /// Tags of a page close themselves and indent.
+    pub close_tags: bool,
 }
 
 impl Rules {
@@ -33,6 +35,7 @@ impl Rules {
             line_comment: line_comment.map(str::to_string),
             auto_close: true,
             auto_indent: true,
+            close_tags: false,
         }
     }
 
@@ -132,6 +135,9 @@ impl Document {
             self.added.push(at + 1);
             return;
         }
+        if c == '>' && self.rules.close_tags && self.rules.auto_close && self.close_tag() {
+            return;
+        }
         if self.rules.auto_indent && self.align_closing(c) {
             return;
         }
@@ -180,15 +186,18 @@ impl Document {
             .rules
             .last_code_char(&before)
             .filter(|&c| self.rules.auto_indent && self.rules.indent_after.contains(c));
-        if let Some(opener) = opener {
+        let tag = self.rules.close_tags && self.rules.auto_indent;
+        let tag = tag && self.after_open_tag(range.start);
+        if opener.is_some() || tag {
             match self.insert_spaces {
                 true => text.push_str(&" ".repeat(self.tab_width)),
                 false => text.push('\t'),
             }
             after = text.chars().count();
-            // Between a pair of brackets, the closing one gets its own line.
-            let close = self.rules.closing(opener);
-            if close.is_some() && self.char_at(range.end) == close {
+            // Between a pair of brackets or tags, the closing one gets its own line.
+            let close = opener.and_then(|o| self.rules.closing(o));
+            let bracket = close.is_some() && self.char_at(range.end) == close;
+            if bracket || tag && self.before_close_tag(range.end) {
                 text.push_str(&format!("{ending}{indent}"));
             }
         }

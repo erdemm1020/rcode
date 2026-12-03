@@ -11,16 +11,27 @@ use vt100::MouseProtocolMode;
 const WHEEL_LINES: isize = 3;
 
 impl App {
-    /// Shows and focuses the panel, or hides it when it already has the focus.
+    /// Shows and focuses a shell, or hides the panel when it has the focus.
     pub(super) fn toggle_terminal(&mut self) {
         if self.focus == Focus::Terminal {
-            self.terminals.visible = false;
-            self.focus_editor();
-        } else if self.terminals.is_empty() {
-            self.new_terminal();
-        } else {
-            self.focus_terminal();
+            return self.hide_terminal();
         }
+        // Claude Code has its own key.
+        if self.terminals.current().is_some_and(|s| s.claude) {
+            match self.terminals.find(false) {
+                Some(index) => self.terminals.activate(index),
+                None => return self.new_terminal(),
+            }
+        }
+        match self.terminals.is_empty() {
+            true => self.new_terminal(),
+            false => self.focus_terminal(),
+        }
+    }
+
+    pub(super) fn hide_terminal(&mut self) {
+        self.terminals.visible = false;
+        self.focus_editor();
     }
 
     pub(super) fn focus_terminal(&mut self) {
@@ -31,15 +42,26 @@ impl App {
     }
 
     pub(super) fn new_terminal(&mut self) {
-        let Some(messages) = self.messages.clone() else {
-            return self.notify("Terminal indisponible");
-        };
         let program = self.config.terminal.shell.clone();
         let default = std::env::var("SHELL").unwrap_or_else(|_| "shell".into());
         let name = if program.is_empty() { &default } else { &program };
         let name = Path::new(name)
             .file_stem()
             .map_or_else(|| "shell".into(), |n| n.to_string_lossy().into_owned());
+        let shell = Shell { program, args: Vec::new(), without: &[] };
+        if let Err(e) = self.start_terminal(shell, name, false) {
+            self.notify(&format!("Impossible d'ouvrir un terminal : {e}"));
+        }
+    }
+
+    /// Opens a tab of the panel running `shell`, in the folder of the project.
+    pub(super) fn start_terminal(
+        &mut self,
+        shell: Shell,
+        name: String,
+        claude: bool,
+    ) -> Result<(), String> {
+        let messages = self.messages.clone().ok_or("terminal indisponible")?;
         let folder = self
             .tree
             .as_ref()
@@ -47,19 +69,15 @@ impl App {
             .or_else(|| std::env::current_dir().ok())
             .unwrap_or_else(|| PathBuf::from("."));
         let (id, (rows, cols)) = self.terminals.prepare();
-        let shell = Shell { program, args: Vec::new() };
         let spawned = Pty::spawn(&shell, &folder, rows, cols, move |signal| {
             // Fails only while quitting.
             let _ = messages.send(Message::Terminal(id, signal));
         });
-        match spawned {
-            Ok(pty) => {
-                let screen = Screen::new(rows, cols);
-                self.terminals.add(Session { id, name, screen, pty });
-                self.focus_terminal();
-            }
-            Err(e) => self.notify(&format!("Impossible d'ouvrir un terminal : {e}")),
-        }
+        let pty = spawned.map_err(|e| e.to_string())?;
+        let screen = Screen::new(rows, cols);
+        self.terminals.add(Session { id, name, claude, screen, pty });
+        self.focus_terminal();
+        Ok(())
     }
 
     /// Closes the current terminal, asking first if a command is running.
@@ -93,10 +111,14 @@ impl App {
             session.pty.write(&replies);
         }
         if let Signal::Exited(code) = signal {
+            let claude = self.terminals.sessions[index].claude;
             self.remove_terminal(id);
             if code != 0 {
-                self.notify(&format!("Terminal terminé (code {code})"));
+                let name = if claude { "Claude Code" } else { "Terminal" };
+                self.notify(&format!("{name} terminé (code {code})"));
             }
+        } else {
+            self.deliver_to_claude();
         }
     }
 

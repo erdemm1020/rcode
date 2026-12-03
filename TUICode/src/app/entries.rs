@@ -4,6 +4,14 @@ use crate::workspace::{Axis, identity, slashed};
 use std::path::PathBuf;
 
 impl App {
+    /// Moves the active tab one place towards an end of its bar.
+    pub(super) fn shift_tab(&mut self, right: bool) {
+        let here = self.workspace.pane().active;
+        let to = if right { here + 1 } else { here.saturating_sub(1) };
+        self.workspace.move_tab(self.workspace.active_pane(), to);
+        self.focus_editor();
+    }
+
     /// The selected entry when the explorer has the focus, else the active file.
     fn pointed_path(&self) -> Option<PathBuf> {
         match self.tree.as_ref().filter(|_| self.focus == Focus::Explorer) {

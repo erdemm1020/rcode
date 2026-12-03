@@ -73,11 +73,13 @@ pub struct Terminal {
     pub height: u16,
     /// Empty: the user's own shell.
     pub shell: String,
+    /// The program opened on the right as Claude Code.
+    pub claude: String,
 }
 
 impl Default for Terminal {
     fn default() -> Self {
-        Self { height: 12, shell: String::new() }
+        Self { height: 12, shell: String::new(), claude: "claude".into() }
     }
 }
 
@@ -101,11 +103,13 @@ impl Default for Ui {
 pub struct Explorer {
     pub width: u16,
     pub show_hidden: bool,
+    /// Deleted files go to the system's trash.
+    pub use_trash: bool,
 }
 
 impl Default for Explorer {
     fn default() -> Self {
-        Self { width: 30, show_hidden: true }
+        Self { width: 30, show_hidden: true, use_trash: true }
     }
 }
 
@@ -116,11 +120,13 @@ pub struct Lsp {
     pub enabled: bool,
     /// Suggest completions while typing.
     pub auto_complete: bool,
+    /// Say what is under a resting pointer.
+    pub hover: bool,
 }
 
 impl Default for Lsp {
     fn default() -> Self {
-        Self { enabled: true, auto_complete: true }
+        Self { enabled: true, auto_complete: true, hover: true }
     }
 }
 
@@ -141,6 +147,14 @@ pub struct Editor {
     pub autosave_delay: u32,
     /// A single click in the explorer opens a temporary tab.
     pub preview_tabs: bool,
+    /// Format with the language server before saving.
+    pub format_on_save: bool,
+    /// Opening a folder brings back its tabs and splits.
+    pub restore_session: bool,
+    /// Fold long lines to the width of their pane.
+    pub word_wrap: bool,
+    /// Show colour values of web files in their colour.
+    pub color_preview: bool,
     /// `classic` or `vim`.
     pub controls: String,
 }
@@ -157,6 +171,10 @@ impl Default for Editor {
             autosave: false,
             autosave_delay: 2,
             preview_tabs: true,
+            format_on_save: false,
+            word_wrap: false,
+            color_preview: true,
+            restore_session: true,
             controls: "classic".into(),
         }
     }

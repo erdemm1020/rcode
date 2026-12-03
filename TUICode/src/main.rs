@@ -54,6 +54,8 @@ fn main() -> ExitCode {
     let mut app = App::new(config, Clipboard::system());
     app.set_connector(Box::new(rcode::lsp::spawn));
     app.set_ai_backend(Box::new(rcode::ai::claude::complete));
+    app.set_theme_source(rcode::market::online());
+    app.set_trash(rcode::recycle::system());
     if let Some(folder) = config_path.as_deref().and_then(|p| p.parent()) {
         app.load_user_files(folder);
     }

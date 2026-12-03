@@ -37,7 +37,7 @@ pub(super) struct Open {
     pub server: u64,
     /// The document's path as it was, and its comparable form.
     source: PathBuf,
-    path: PathBuf,
+    pub path: PathBuf,
     pub uri: String,
     /// `None` until the server received the text.
     pub version: Option<i64>,

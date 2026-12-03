@@ -10,6 +10,8 @@ pub struct Diagnostic {
     /// 1 error, 2 warning, 3 information, 4 hint.
     pub severity: u8,
     pub message: String,
+    /// Given back to the server when asking for fixes.
+    pub raw: Value,
 }
 
 #[derive(Clone)]
@@ -66,6 +68,7 @@ pub fn diagnostics(values: &Value) -> Vec<Diagnostic> {
                 end: position(&d["range"]["end"])?,
                 severity: d["severity"].as_u64().unwrap_or(1).clamp(1, 4) as u8,
                 message: text(d, "message")?,
+                raw: d.clone(),
             })
         })
         .collect()

@@ -1,13 +1,18 @@
 //! Tree-sitter: languages, parsing, colouring and syntax errors.
+mod color_names;
+mod colors;
 mod grammar;
 mod highlight;
 mod language;
+mod layers;
 mod state;
 mod worker;
 
+pub use colors::{ColorHit, colors};
 pub use grammar::{Grammar, tree_sitter_language};
-pub use highlight::paint;
+pub use highlight::{paint, paint_layers};
 pub use language::{Language, Registry, Server};
+pub use layers::{Layer, layers};
 pub use state::Highlighter;
 pub use tree_sitter::Tree;
 pub use worker::Parsed;
