@@ -43,6 +43,11 @@ fn source(name: &str) -> Option<Source> {
     })
 }
 
+/// The parser of a built-in grammar, without its colouring rules.
+pub fn tree_sitter_language(name: &str) -> Option<Language> {
+    source(name).map(|s| s.0)
+}
+
 impl Grammar {
     pub fn exists(name: &str) -> bool {
         source(name).is_some()

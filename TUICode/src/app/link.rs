@@ -1,20 +1,31 @@
-//! Ctrl (or Alt) held over a name: underline it when the server knows where it
-//! is defined, so that a click goes there.
+//! Ctrl (or Alt) held over a name or a path: underline it when it leads
+//! somewhere, so that a click goes there.
 use super::code::Request;
 use super::{App, PaneArea};
 use crate::lsp::Ask;
-use crate::workspace::{DocId, PaneId};
+use crate::project::{Found, Purpose, choose};
+use crate::workspace::{DocId, PaneId, identity};
 use ratatui::crossterm::event::{KeyModifiers, MouseEvent};
 use std::ops::Range;
 
-/// The name under the pointer.
+/// Whose answer is awaited.
+#[derive(Clone, Copy, PartialEq)]
+enum Awaited {
+    Server(u64),
+    Search(u64),
+    Nothing,
+}
+
+/// What is under the pointer.
 pub(super) struct Link {
     pane: PaneId,
     doc: DocId,
     revision: u64,
-    word: Range<usize>,
-    ticket: u64,
-    /// The server has a definition for it.
+    /// The char under the pointer when asked.
+    pos: usize,
+    /// What gets underlined.
+    range: Range<usize>,
+    awaited: Awaited,
     found: bool,
 }
 
@@ -25,7 +36,7 @@ impl App {
         let shown = self.workspace.pane_by_id(link.pane)?;
         let current = shown.views.get(shown.active)?.doc == link.doc
             && self.workspace.document(link.doc).revision() == link.revision;
-        current.then(|| (link.pane, link.word.clone()))
+        current.then(|| (link.pane, link.range.clone()))
     }
 
     /// The pointer moved, with or without the keys that make links.
@@ -40,27 +51,55 @@ impl App {
         let doc = shown.views[shown.active].doc;
         let target = self.workspace.document(doc);
         let revision = target.revision();
-        let Some(word) = target.word_at(pos) else {
+        let word = target.word_at(pos);
+        let path = self.file_named_at(doc, pos).map(|p| p.0);
+        let Some(range) = word.clone().or_else(|| path.clone()) else {
             self.link = None;
             return;
         };
-        let same =
-            |l: &Link| (l.pane, l.doc, l.revision, &l.word) == (area.pane, doc, revision, &word);
-        if self.link.as_ref().is_some_and(same) {
+        // Still on what was asked about.
+        if self.link.as_ref().is_some_and(|l| {
+            (l.pane, l.doc, l.revision) == (area.pane, doc, revision) && l.range.contains(&pos)
+        }) {
             return;
         }
-        self.link = None;
+        let pane = area.pane;
+        let awaited = Awaited::Nothing;
+        self.link = Some(Link { pane, doc, revision, pos, range, awaited, found: false });
+        let asked = word.and_then(|word| self.ask_about(doc, word.start));
+        match asked {
+            Some(ticket) => self.await_answer(Awaited::Server(ticket)),
+            None => self.link_without_server(),
+        }
+    }
+
+    fn ask_about(&mut self, doc: DocId, pos: usize) -> Option<u64> {
         self.sync_documents();
         let target = self.workspace.document(doc);
-        // Without a server there is simply no link: nothing worth saying.
-        let Ok(ticket) = self.code.manager.request(doc, Ask::Hover, target.rope(), word.start)
-        else {
-            return;
-        };
+        // Without a server there is no answer, and nothing worth saying.
+        let ticket = self.code.manager.request(doc, Ask::Hover, target.rope(), pos).ok()?;
         self.code.requests.retain(|_, r| !matches!(r, Request::Hover));
         self.code.requests.insert(ticket, Request::Hover);
-        let pane = area.pane;
-        self.link = Some(Link { pane, doc, revision, word, ticket, found: false });
+        Some(ticket)
+    }
+
+    fn await_answer(&mut self, awaited: Awaited) {
+        if let Some(link) = self.link.as_mut() {
+            link.awaited = awaited;
+        }
+    }
+
+    /// A path leading to a file is a link at once; a name has to be looked for.
+    fn link_without_server(&mut self) {
+        let Some((doc, pos)) = self.link.as_ref().map(|l| (l.doc, l.pos)) else { return };
+        if let Some((range, _)) = self.file_named_at(doc, pos) {
+            if let Some(link) = self.link.as_mut() {
+                (link.range, link.found, link.awaited) = (range, true, Awaited::Nothing);
+            }
+            return;
+        }
+        let awaited = self.look_up(Purpose::Hover, doc, pos);
+        self.await_answer(awaited.map_or(Awaited::Nothing, Awaited::Search));
     }
 
     /// The pane and the char of its text under the pointer.
@@ -78,9 +117,33 @@ impl App {
         Some((area, pos))
     }
 
+    /// The server says whether it knows a definition.
     pub(super) fn link_answer(&mut self, ticket: u64, found: bool) {
-        if let Some(link) = self.link.as_mut().filter(|l| l.ticket == ticket) {
-            link.found = found;
+        let waiting = self.link.as_ref().is_some_and(|l| l.awaited == Awaited::Server(ticket));
+        if !waiting {
+            return;
         }
+        match found {
+            true => {
+                if let Some(link) = self.link.as_mut() {
+                    link.found = true;
+                }
+            }
+            false => self.link_without_server(),
+        }
+    }
+
+    /// True when these places answer the pointer.
+    pub(super) fn link_found(&mut self, found: &Found) -> bool {
+        let ticket = Awaited::Search(found.ticket);
+        let Some(link) = self.link.as_ref().filter(|l| l.awaited == ticket) else { return false };
+        let target = self.workspace.document(link.doc);
+        let Some(from) = target.path().map(identity) else { return true };
+        let line = target.line_of(link.pos.min(target.rope().len_chars()));
+        let leads = !choose(found.places.clone(), &from, line).is_empty();
+        if let Some(link) = self.link.as_mut() {
+            link.found = leads;
+        }
+        true
     }
 }

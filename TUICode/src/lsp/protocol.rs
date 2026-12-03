@@ -35,6 +35,7 @@ pub struct CompletionItem {
     pub raw: Value,
 }
 
+#[derive(Clone)]
 pub struct Location {
     pub path: PathBuf,
     pub position: Position,

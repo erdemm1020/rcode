@@ -31,8 +31,12 @@ saisie / LSP / PTY / Git / recherche  (threads)
   modification le rend définitif sans code de plus. Double clic (explorateur ou onglet),
   `Entrée` dans l'explorateur et `keep_tab` le gardent.
 - Liens (`app/link.rs`) : `Ctrl` ou `Alt` + survol demande la définition (`Ask::Hover`, erreurs
-  muettes, la demande précédente est annulée) et ne souligne que si le serveur en a une. La
-  définition demandée sur la définition elle-même liste les références.
+  muettes, la demande précédente est annulée) et ne souligne que s'il y en a une. La définition
+  demandée sur la définition elle-même liste les références.
+- Sans serveur, ou s'il ne trouve rien (`app/lookup.rs`) : d'abord le fichier nommé dans la ligne
+  (`project/linked.rs` : include, import, `mod`, lien Markdown), puis les définitions lues dans
+  les arbres Tree-sitter du projet (`project/definitions.rs`, thread `lookup`, dernier gagne par
+  usage). En C et C++, une réponse dans un en-tête est remplacée par l'unique corps trouvé.
 - Syntaxe : `Document` journalise ses changements (`take_edits`), l'arbre est corrigé aussitôt,
   le worker reparse un clone du rope ; un résultat en retard est recalé puis rafraîchi.
 - Langages et thèmes de l'utilisateur : `languages/<nom>.toml` et `themes/<nom>.toml` dans le
@@ -106,7 +110,7 @@ src/
   text/           document, édition, batch, mouvements, historique, recherche, fichiers, colonnes,
                   smart (fermeture automatique, indentation)
   app/            état (mod), dispatch, editor, files, filetree, find, prompt, palette,
-                  view (géométrie, défilement), mouse, link, tui, syntax (synchronisation, messages),
+                  view (géométrie, défilement), mouse, link, lookup, tui, syntax (synchronisation, messages),
                   code (requêtes, réponses, diagnostics), completion, navigate, rename, terminal,
                   search, git, resize, watch (fichiers changés sur le disque), pictures,
                   vim, settings
@@ -117,7 +121,7 @@ src/
   lsp/            connection, transport, client (un serveur), manager (documents),
                   requests, receive, protocol, position, uri
   terminal/       pty (threads), screen (vt100, historique, sélection), input (octets), panel
-  project/        files (parcours, classement), grep, worker
+  project/        files (parcours, classement), grep, worker, definitions, linked, lookup
   git/            diff (Myers), repo (commande git), worker
   images/         décodage, détection du protocole, worker
   vim/            moteur : keys, normal, travel, motion, object, operator, command (`:`)
@@ -191,7 +195,10 @@ Toute autre dépendance doit être justifiée. Dépendance ajoutée à la phase 
 - Suppression définitive (pas de corbeille), toujours confirmée.
 - Onglets non réorganisables.
 - Liens : le terminal ne signale pas la touche seule, le soulignement n'apparaît ou ne disparaît
-  qu'au mouvement de la souris, au clic ou à la frappe suivante. Sans serveur de langage, rien.
+  qu'au mouvement de la souris, au clic ou à la frappe suivante.
+- Définitions sans serveur : par le nom seul (ni types ni portées), variables locales Rust et
+  paramètres ignorés ; fichiers de 1 Mo au plus, 20 000 entrées parcourues au plus,
+  `node_modules` et `target` exclus. Plusieurs candidats : liste à choisir.
 - Onglet temporaire : un fichier rechargé depuis le disque devient définitif.
 - Recherche et « tout remplacer » synchrones (10 Mo : ~60 ms et ~150 ms).
 - Une ligne unique de 10 Mo : ~90 ms par déplacement en fin de ligne.

@@ -9,6 +9,7 @@ mod filetree;
 mod find;
 mod git;
 mod link;
+mod lookup;
 mod mouse;
 mod navigate;
 mod palette;
@@ -103,6 +104,8 @@ pub struct App {
     popup: Option<Completion>,
     /// The name under the pointer while Ctrl is held.
     link: Option<link::Link>,
+    /// Definitions searched for without a server.
+    lookups: lookup::Lookups,
     /// Ticket of the completion request still wanted.
     awaited: Option<u64>,
     /// A completion to request after synchronisation: trigger and "asked by hand".
@@ -149,6 +152,7 @@ impl App {
             code: Default::default(),
             popup: None,
             link: None,
+            lookups: Default::default(),
             awaited: None,
             wanted: None,
         };

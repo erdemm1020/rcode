@@ -5,7 +5,7 @@ mod language;
 mod state;
 mod worker;
 
-pub use grammar::Grammar;
+pub use grammar::{Grammar, tree_sitter_language};
 pub use highlight::paint;
 pub use language::{Language, Registry, Server};
 pub use state::Highlighter;

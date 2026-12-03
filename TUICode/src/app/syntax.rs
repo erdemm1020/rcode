@@ -19,6 +19,7 @@ pub enum Message {
     Parsed(Box<Parsed>),
     Server(Incoming),
     Search(Reply),
+    Definitions(crate::project::Found),
     Picture(Box<crate::images::Reply>),
     Git(Box<crate::git::Reply>),
     Ai(crate::ai::Reply),
@@ -45,6 +46,7 @@ impl App {
             let _ = answered.send(Message::Git(Box::new(reply)));
         });
         self.start_ai(messages.clone());
+        self.start_lookups(messages.clone());
         let pictured = messages.clone();
         self.pictures.worker.start(move |reply| {
             let _ = pictured.send(Message::Picture(Box::new(reply)));
@@ -86,6 +88,16 @@ impl App {
             }
             Message::Terminal(id, signal) => self.terminal_signal(id, signal),
             Message::Search(reply) => self.search_reply(reply),
+            Message::Definitions(found) => {
+                self.definitions_found(found);
+                if self.view.follow {
+                    self.reveal();
+                }
+                if self.view.follow_list {
+                    self.reveal_lists();
+                }
+                self.sync_documents();
+            }
             Message::Ai(reply) => self.suggestion_reply(reply),
             Message::Picture(reply) => self.picture_reply(*reply),
             Message::Git(reply) => {

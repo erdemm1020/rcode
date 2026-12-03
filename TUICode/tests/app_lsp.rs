@@ -472,10 +472,10 @@ fn holding_ctrl_over_a_name_underlines_it() {
 #[test]
 fn what_has_no_definition_is_not_underlined() {
     let options = Options { nowhere: true, ..Options::default() };
-    let mut s = start_with("name\n", options, Config::default());
+    let mut s = start_with("nothing\n", options, Config::default());
     s.synced();
     s.wait("ready", |_, log| !log.documents.is_empty());
-    s.point("name", 0, M::CONTROL);
+    s.point("nothing", 0, M::CONTROL);
     s.wait("question", |_, log| log.methods.iter().any(|m| m == "textDocument/definition"));
     s.drain();
     assert_eq!((s.underlined().as_str(), s.app.status()), ("", ""));

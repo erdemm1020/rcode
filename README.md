@@ -95,9 +95,11 @@ Certains terminaux gardent des raccourcis pour eux. Tous se changent dans la con
 
 ## Souris
 
-- **`Ctrl` + survol** : un nom dont la définition est connue est souligné ; un clic y mène. `Alt`
-  fait la même chose. Il faut le serveur du langage (voir plus bas). Un terminal ne signale pas
-  la touche seule : le soulignement suit les mouvements de la souris.
+- **`Ctrl` + survol** : un nom dont la définition est connue, ou un chemin (`#include`, `import`,
+  `mod`, lien Markdown), est souligné ; un clic y mène. `Alt` fait la même chose. Sans serveur de
+  langage, rcode cherche lui-même la définition dans le projet, par le nom : c'est moins précis
+  qu'un serveur (voir plus bas). Un terminal ne signale pas la touche seule : le soulignement
+  suit les mouvements de la souris.
 - **Un clic dans l'explorateur** ouvre un onglet temporaire (titre en italique), remplacé par le
   fichier suivant. Il reste après un double clic (sur le fichier ou sur l'onglet), `Entrée` dans
   l'explorateur, une modification, ou `F1`, « Onglet : garder ouvert ». Pour ne pas en avoir :
