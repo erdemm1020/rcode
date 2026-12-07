@@ -1,21 +1,46 @@
 # rcode
 
-Éditeur de code TUI léger et rapide. Linux, macOS, Windows.
+Éditeur de code léger et rapide, dans le terminal (`rcode`, `rcode-tui`) ou dans une fenêtre
+(`rcode-gui`, GPUI). Linux, macOS, Windows.
 
 ## État
 
 Les 8 phases sont terminées. Lint, tests et build passent sous Linux et Windows (GitHub).
+La fenêtre (`gui/`) est publiée depuis la 0.7.0, avec une application macOS : essayée à la
+main sous macOS seulement.
 Reste surtout : essayer à la main sous Linux et Windows (voir Limites).
 
 ## Architecture
 
-Un seul crate (`rcode`, lib + bin). Le thread principal possède tout l'état :
+Deux crates : `rcode` (la lib, `rcode` et `rcode-tui`) et `gui/` (`rcode-gui`), à part pour
+que la version terminal ne grossisse pas (pas de workspace, chacun son `Cargo.lock`).
+Le thread principal possède tout l'état :
 
 ```
 saisie / LSP / PTY / Git / recherche  (threads)
         └── mpsc<Event> ──> App ── keymap ──> Action ──> dispatch ──> rendu ratatui
 ```
 
+- Fenêtre (`gui/`) : le même `App`. Elle possède un `Terminal<TestBackend>` hors écran,
+  `ui::draw_text` y calcule toute la géométrie et n'y dessine que le texte de l'éditeur et du
+  terminal ; ces cellules sont peintes en natif, et tout l'habillage est repeint à partir de
+  l'état de l'`App` (`ui::shared` donne les textes communs). Même grille de cellules : la souris
+  marche sans code de plus. La saisie devient des évènements crossterm donnés à `App::handle`.
+  `App::in_window` : onglets sur deux rangées, `Cmd` affiché, pas d'images en cellules, souris
+  toujours active, un cran de molette par ligne. Un élément nouveau de l'interface doit être
+  dessiné deux fois : `src/ui/` et `gui/src/`.
+- Application Mac (`scripts/mac-app.sh`, `gui/src/mac.rs`) : lancée par le système (dans un
+  `.app`, sans terminal), elle reprend l'environnement du shell de connexion (3 s au plus) et
+  rouvre le dernier dossier (`sessions/last`). GPUI laisse « Quitter » du Dock fermer sans
+  rien demander : `mac::guard_quit` ajoute `applicationShouldTerminate:` à sa classe, qui
+  refuse tant que `App::would_lose`. Ouvrir par le système passe par `App::open_from_system`,
+  qui ne remplace jamais les onglets quand quelque chose serait perdu.
+- Taille : `gui.font_size` (12) est celle du code ; l'interface a un point de plus, les icônes
+  de l'explorateur cinq. La grille suit le code, donc l'explorateur prend un cinquième de
+  colonnes en plus dans la fenêtre (`App::explorer_columns`) ; la largeur gardée reste celle
+  du terminal.
+- Une image par évènement seulement ; des images de suite uniquement pendant une animation
+  (`motion.rs` : curseur 70 ms, fenêtres 110 ms).
 - Pas de tokio : `std::thread` + `std::sync::mpsc`. Aucun travail bloquant sur le thread principal.
   Messages : `app::Message`. Threads : lecture du terminal,
   analyse syntaxique, recherche, Git, images, pause du survol, marché en ligne, trois par serveur de langage et trois par terminal
@@ -133,7 +158,8 @@ saisie / LSP / PTY / Git / recherche  (threads)
 
 ```
 src/
-  main.rs, lib.rs
+  main.rs, lib.rs, bin/rcode-tui.rs
+  launch.rs       démarrage commun aux deux programmes (arguments, `App`)
   cli.rs          arguments (parsés à la main)
   recycle.rs      corbeille du système
   market/         catalogue de thèmes : embarqué, en ligne, installation
@@ -175,6 +201,13 @@ languages/*.toml  un fichier par langage : grammaire, indentation, racines, serv
 themes/*.toml     one-dark, one-light, terminal
 market/*.toml     thèmes du marché (produits par scripts/themes.py)
 tests/            tests d'intégration, un fichier par domaine
+gui/macos/        Info.plist, icon.swift (dessine rcode.icns, gardé dans le dépôt)
+gui/src/          main (fenêtre, messages), view (état, ordre du dessin), fonts, events,
+                  system (fichiers donnés par le système), mac (app : environnement, dossier,
+                  « Quitter » du Dock, barre des menus),
+                  input (touches, molette), grid, paint, colors (thème -> couleurs), motion,
+                  text (cellules), chrome (titre, explorateur, onglets, barres), popups,
+                  windows (réglages, Git, thèmes)
 config.example.toml  doit rester égal aux valeurs par défaut (testé)
 scripts/          release.sh (publier), package.sh, formula.py, third_party.py, version.sh
 ```
@@ -200,11 +233,31 @@ fonctions), `../LICENSE` (MIT, copie ici) et `../.github/`.
 | Images | image + ratatui-image 11 (sans chafa) |
 | Corbeille | trash 5 (les trois systèmes) |
 | Police | `curl` + `tar` du système |
+| Fenêtre | `gpui-pre` =0.3.12 (GPUI de Zed publié sur crates.io), sans bibliothèque de composants |
+
+`gpui-pre` reste fixé à 0.3.12 : la 0.3.16 ne compile pas avec Rust stable (1.99). La
+fonction `runtime-shaders` (par défaut) évite d'avoir l'outil Metal d'Apple ; les shaders
+précompilés (`--no-default-features`) n'ont jamais été essayés.
 
 Toute autre dépendance doit être justifiée. Dépendance ajoutée à la phase qui l'utilise.
 
 ## Limites assumées
 
+- Fenêtre sous Linux : compilée, lint et tests passés dans Ubuntu 22.04 (aarch64), affichage et
+  frappe vus sous Wayland virtuel (`sway` sans écran, `grim`, `wtype`). Sous X11 virtuel
+  (`Xvfb`) la fenêtre reste vide, comme un programme GPUI de 15 lignes : X11 reste à essayer
+  sur une vraie machine. Programme de ~43 Mo ; `libxcb` et `libxkbcommon-x11` nécessaires.
+  En root, un test du terminal échoue (invite `#`), avant la fenêtre aussi.
+- Application Mac : signée pour la machine seulement (pas notariée) ; macOS peut redemander
+  l'accès à Documents après une reconstruction. La barre des menus est courte et sans
+  raccourcis affichés. Une clé `ANTHROPIC_API_KEY` non exportée par le shell n'y arrive pas.
+  Fin de session macOS avec du travail non enregistré : elle est annulée.
+- Fenêtre : jamais essayée à la main sous Linux ni Windows ; touches mortes jamais essayées au
+  vrai clavier. Lancée d'un terminal, elle l'occupe. Une seule fenêtre par processus. Ni
+  icône ni fichier `.desktop` sous Linux, ni icône sous Windows.
+- Fenêtre : ~28 Mo sur le disque, ~75 à 95 Mo de mémoire (dont ~40 pour la carte graphique),
+  première image en ~90 ms (~190 la première fois), 0,5 à 3 ms par image, moins de 0,5 % du processeur au repos.
+  Fichier Rust de 10 Mo : ~320 Mo.
 - Fichiers surveillés par examen chaque seconde (pas de notification du système).
 - Recherche : 1000 résultats au plus, fichiers de 16 Mo au plus, binaires et non UTF-8 ignorés,
   pas de regex ni de remplacement dans le projet.
@@ -300,13 +353,19 @@ cargo check -q
 cargo test -q
 cargo clippy -q --all-targets -- -D warnings
 cargo run -q -- fichier.rs
-cargo install --path .        # installe `rcode` dans ~/.cargo/bin
+cargo install --path .        # installe `rcode` et `rcode-tui` dans ~/.cargo/bin
+cargo install --path gui      # installe `rcode-gui`
+scripts/mac-app.sh --install  # construit `rcode.app` et la copie dans /Applications
 ```
+
+La fenêtre se vérifie à part, depuis `gui/` : `cargo test`, `cargo clippy --all-targets --
+-D warnings`, `cargo run --release -- ..`. Une modification de `src/` peut la casser.
 
 ## Intégration continue
 
 `../.github/workflows/rcode.yml` (racine du dépôt) : lint, tests et build `release` sous Linux
-et Windows à chaque envoi touchant `rcode/`. Rust stable le plus récent : un nouveau lint
+et Windows à chaque envoi touchant `rcode/` ; un second travail fait lint et tests de `gui/`
+sous Ubuntu, macOS et Windows (bibliothèques : `../.github/linux-gui-deps.sh`). Rust stable le plus récent : un nouveau lint
 peut faire échouer sans changement du code. Fins de ligne LF imposées (`.gitattributes`).
 
 ## Publication
@@ -318,10 +377,15 @@ Dépôt public `erdemm1020/rcode`, formule dans `erdemm1020/homebrew-tap`
 scripts/release.sh 0.2.0      # version, tests, tag, construction sur GitHub, formule
 ```
 
-- Attendre que l'intégration continue soit verte avant de publier.
+- Attendre que l'intégration continue soit verte avant de publier. Après un changement des
+  paquets ou de leurs dépendances, essayer la construction sans publier :
+  `gh workflow run release.yml`.
 - Le tag lance `../.github/workflows/release.yml` : 5 cibles, `SHA256SUMS`, version publiée.
   Relancer le script après un échec reprend où il s'est arrêté.
 - Programmes non signés. Linux : glibc 2.35 au moins.
+- Une archive contient `rcode`, `rcode-gui` et `rcode-tui` (un lien vers `rcode` ; une copie
+  sous Windows). Sous macOS, `rcode-gui` est un lien dans `rcode.app`,
+  fourni à côté. Le script passe la même version aux deux `Cargo.toml`.
 - Toute nouvelle dépendance est ajoutée seule à `THIRD-PARTY-LICENSES.txt` (script) ; refuser
   une licence qui ne permet pas la distribution sous MIT (ex. GPL seule).
 - La formule est produite par `scripts/formula.py` : la modifier là, pas dans le tap.

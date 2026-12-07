@@ -1,8 +1,14 @@
 # rcode
 
-Éditeur de code dans le terminal, léger et rapide. macOS, Linux, Windows.
+Éditeur de code léger et rapide, dans le terminal ou dans une fenêtre. macOS, Linux, Windows.
 
-*A small and fast terminal code editor written in Rust. The interface is in French.*
+*A small and fast code editor written in Rust, in the terminal or in a window. The interface is
+in French.*
+
+| Commande | Ce qui s'ouvre |
+|---|---|
+| `rcode` ou `rcode-tui` | L'éditeur dans le terminal |
+| `rcode-gui` | L'éditeur dans sa fenêtre (voir [La fenêtre](#la-fenêtre-rcode-gui)) |
 
 - Souris et raccourcis classiques, ou mode Vim
 - Explorateur, onglets (déplaçables), écrans divisés, palette de commandes, terminal intégré
@@ -37,7 +43,8 @@ brew install erdemm1020/tap/rcode
 
 Télécharger l'archive du système dans les
 [versions publiées](https://github.com/erdemm1020/rcode/releases/latest), l'extraire et placer
-`rcode` dans un dossier du `PATH`. Les empreintes sont dans `SHA256SUMS`.
+`rcode`, `rcode-tui` et `rcode-gui` dans un dossier du `PATH`. Sous macOS, la fenêtre est
+`rcode.app` (à glisser dans Applications) ; `rcode-gui` n'y est qu'un lien vers elle. Les empreintes sont dans `SHA256SUMS`.
 
 | Système | Archive |
 |---|---|
@@ -55,8 +62,13 @@ Les programmes ne sont pas signés. Sous macOS, après un téléchargement par l
 Avec [Rust](https://rustup.rs) et un compilateur C :
 
 ```sh
-cargo install --locked --git https://github.com/erdemm1020/rcode rcode
+cargo install --locked --git https://github.com/erdemm1020/rcode rcode       # terminal
+cargo install --locked --git https://github.com/erdemm1020/rcode rcode-gui   # fenêtre
 ```
+
+La fenêtre est longue à compiler. Sous Debian ou Ubuntu, elle demande d'abord : `pkg-config
+libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libfontconfig-dev libfreetype-dev
+libx11-xcb-dev libxcb1-dev`.
 
 ## Mise à jour
 
@@ -80,6 +92,51 @@ rcode --install-font     # police des icônes (JetBrainsMono Nerd Font)
 
 Après l'installation de la police, la choisir dans les réglages du terminal. Sans elle,
 désactiver les icônes avec `[ui] icons = false`.
+
+## La fenêtre (`rcode-gui`)
+
+```sh
+rcode-gui .              # mêmes arguments que rcode
+```
+
+### Application Mac
+
+Sous macOS, la fenêtre est aussi une application `rcode.app`, avec son icône. Elle est dans
+l'archive publiée ; avec Homebrew, `cp -R "$(brew --prefix rcode)/rcode.app" /Applications/` ;
+depuis le code source, `rcode/scripts/mac-app.sh --install`.
+
+- Lancée du Dock ou du Finder, elle rouvre le dernier dossier et reprend les réglages de votre
+  shell (`PATH`…), pour trouver les serveurs de langage, `git` et `claude`.
+- On peut lui donner un fichier ou un dossier : glisser sur l'icône, « Ouvrir avec », ou
+  `open -a rcode dossier`.
+- « Quitter » depuis le Dock demande d'abord, s'il reste du travail non enregistré.
+- La variable `ANTHROPIC_API_KEY` des suggestions doit être exportée par le shell : une clé
+  donnée seulement au moment de lancer `rcode` n'arrive pas jusqu'à l'application.
+- Non notariée : après un téléchargement par le navigateur,
+  `xattr -dr com.apple.quarantine rcode.app`.
+
+C'est le même éditeur : mêmes commandes, mêmes raccourcis, même configuration, mêmes thèmes,
+même session. Le programme est à part : la version terminal ne grossit pas.
+
+- `Cmd` (macOS) et `Ctrl` marchent sans réglage ; `Cmd+Q` quitte, après confirmation s'il reste
+  des modifications. Les accents et les touches mortes sont ceux du système.
+- On peut déposer un fichier sur la fenêtre pour l'ouvrir. Une image s'affiche telle quelle.
+- Le curseur glisse et les menus apparaissent en fondu ; rien ne bouge quand vous ne faites rien.
+- Réglages : `Ctrl+,`, catégorie « Apparence », ou dans la configuration :
+
+```toml
+[gui]
+font = ""            # vide : une police de code présente sur le système
+font_size = 12       # texte du code, 8 à 32
+animations = true
+```
+
+Il faut une carte graphique (celle intégrée au processeur suffit). Avec la police des icônes
+(`rcode --install-font`), les icônes s'affichent.
+
+Limites : lancée d'un terminal par `rcode-gui`, elle l'occupe jusqu'à sa fermeture
+(`rcode-gui . &`) ; pas d'icône ni de menu sous Linux et Windows ; jamais essayée à la main sous Linux ni
+sous Windows (sous Linux, elle n'a été vue qu'avec un écran Wayland virtuel, pas en X11).
 
 ## Raccourcis principaux
 
@@ -310,6 +367,11 @@ encore été essayé à la main sous Linux ni sous Windows. Les limites connues 
 cd rcode
 cargo test
 cargo clippy --all-targets -- -D warnings
+cargo run --bin rcode -- .
+
+cd gui                   # la fenêtre, à part
+cargo test
+cargo run --release -- ..
 ```
 
 ## Licence
