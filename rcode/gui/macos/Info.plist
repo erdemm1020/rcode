@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key>
+    <string>rcode</string>
+    <key>CFBundleDisplayName</key>
+    <string>rcode</string>
+    <key>CFBundleIdentifier</key>
+    <string>com.erdemm1020.rcode</string>
+    <key>CFBundleExecutable</key>
+    <string>rcode-gui</string>
+    <key>CFBundleIconFile</key>
+    <string>rcode</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>__VERSION__</string>
+    <key>CFBundleVersion</key>
+    <string>__VERSION__</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>fr</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>11.0</string>
+    <key>LSApplicationCategoryType</key>
+    <string>public.app-category.developer-tools</string>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+    <!-- The integrated graphics are enough: spares the battery. -->
+    <key>NSSupportsAutomaticGraphicsSwitching</key>
+    <true/>
+    <key>NSDocumentsFolderUsageDescription</key>
+    <string>rcode ouvre et enregistre les fichiers de vos projets.</string>
+    <key>NSDesktopFolderUsageDescription</key>
+    <string>rcode ouvre et enregistre les fichiers de vos projets.</string>
+    <key>NSDownloadsFolderUsageDescription</key>
+    <string>rcode ouvre et enregistre les fichiers de vos projets.</string>
+    <!-- "Open with" and dropping on the Dock icon, without taking over any type. -->
+    <key>CFBundleDocumentTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleTypeName</key>
+            <string>Texte et code</string>
+            <key>CFBundleTypeRole</key>
+            <string>Editor</string>
+            <key>LSHandlerRank</key>
+            <string>Alternate</string>
+            <key>LSItemContentTypes</key>
+            <array>
+                <string>public.text</string>
+                <string>public.source-code</string>
+                <string>public.data</string>
+                <string>public.folder</string>
+            </array>
+        </dict>
+    </array>
+</dict>
+</plist>
