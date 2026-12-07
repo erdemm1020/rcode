@@ -82,6 +82,8 @@ désactiver les icônes avec `[ui] icons = false`.
 
 ## Raccourcis principaux
 
+Sous macOS, `Cmd` peut remplacer `Ctrl` (voir [Touche Cmd](#touche-cmd-macos)).
+
 | Touches | Action |
 |---|---|
 | `F1` | Palette : toutes les commandes |
@@ -113,6 +115,37 @@ Sous macOS, les raccourcis avec `Alt` demandent que la touche Option soit transm
 (Ghostty : `macos-option-as-alt = left`, et l'Option de droite continue d'écrire `{` `[` `|` sur
 un clavier français) ; sinon, passer par `F1` ou le clic droit.
 
+### Touche Cmd (macOS)
+
+`Cmd` fait ce que fait `Ctrl`, dans les terminaux qui la transmettent (protocole clavier Kitty :
+Ghostty, kitty, WezTerm…). Terminal.app ne la transmet pas.
+
+- Comme sur Mac : `Cmd+G` / `Cmd+Maj+G` occurrence suivante / précédente, `Cmd+Alt+F` remplacer,
+  `Cmd+←` / `→` début / fin de ligne, `Cmd+↑` / `↓` début / fin du fichier.
+- **Quitter reste `Ctrl+Q`** : `Cmd+Q` ferme le terminal lui-même.
+- Dans le terminal intégré, `Cmd` sert à copier (`Cmd+C`), coller (`Cmd+V`), masquer le panneau
+  (`Cmd+J`) et ouvrir la palette (`Cmd+Maj+P`) ; `Ctrl+C` interrompt toujours le programme.
+- Pour changer : `"cmd+s" = "save"` dans `[keys]`, `"none"` pour retirer.
+
+Ghostty reçoit les touches avant rcode. Sans réglage, `Cmd+S`, `O`, `P`, `B`, `R`, `X`, `C`,
+`V`, `Z`, `K`, `J`, `E` et `G` arrivent jusqu'à l'éditeur ; il garde notamment `Cmd+F`, `A`,
+`W`, `N`, `T`, `Maj+P`, `,` et les flèches. **Attention** : pour `Cmd+←` il envoie `Ctrl+A` (tout
+sélectionner) et pour `Cmd+→` `Ctrl+E` (explorateur). Pour les laisser à rcode, ajouter à la
+configuration de Ghostty :
+
+```
+keybind = cmd+f=unbind
+keybind = cmd+a=unbind
+keybind = cmd+shift+p=unbind
+keybind = cmd+left=unbind
+keybind = cmd+right=unbind
+keybind = cmd+up=unbind
+keybind = cmd+down=unbind
+```
+
+Ces touches ne font alors plus rien de particulier dans le shell (recherche, tout sélectionner,
+début et fin de ligne, saut d'invite).
+
 ## Souris
 
 - **Survol** : après une courte pause sur un nom, ce que le serveur de langage en dit, et les
@@ -139,7 +172,7 @@ un clavier français) ; sinon, passer par `F1` ou le clic droit.
 - macOS et Linux : `~/.config/rcode/config.toml`
 - Windows : `%APPDATA%\rcode\config.toml`
 
-[config.example.toml](TUICode/config.example.toml) liste les réglages et leurs valeurs par défaut.
+[config.example.toml](rcode/config.example.toml) liste les réglages et leurs valeurs par défaut.
 
 ### Fenêtre des réglages
 
@@ -266,13 +299,13 @@ Git doit aussi être installé pour les fonctions Git.
 
 Version jeune. Les tests automatiques passent sous macOS, Linux et Windows ; l'éditeur n'a pas
 encore été essayé à la main sous Linux ni sous Windows. Les limites connues sont décrites dans
-[TUICode/CLAUDE.md](TUICode/CLAUDE.md). Signaler un problème dans les
+[rcode/CLAUDE.md](rcode/CLAUDE.md). Signaler un problème dans les
 [issues](https://github.com/erdemm1020/rcode/issues).
 
 ## Développement
 
 ```sh
-cd TUICode
+cd rcode
 cargo test
 cargo clippy --all-targets -- -D warnings
 ```

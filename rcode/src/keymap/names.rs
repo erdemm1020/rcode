@@ -3,9 +3,14 @@ use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
 pub(super) type Key = (KeyCode, KeyModifiers);
 
+/// The modifiers making a key a command rather than text. `SUPER` is Command on
+/// macOS, reported by the terminals speaking the Kitty keyboard protocol.
+const CHORD: KeyModifiers =
+    KeyModifiers::CONTROL.union(KeyModifiers::ALT).union(KeyModifiers::SUPER);
+
 pub(super) fn normalize(code: KeyCode, mods: KeyModifiers) -> Key {
-    let mut mods = mods & (KeyModifiers::CONTROL | KeyModifiers::ALT | KeyModifiers::SHIFT);
-    let chord = mods.intersects(KeyModifiers::CONTROL | KeyModifiers::ALT);
+    let mut mods = mods & (CHORD | KeyModifiers::SHIFT);
+    let chord = mods.intersects(CHORD);
     match code {
         KeyCode::BackTab => (KeyCode::Tab, mods | KeyModifiers::SHIFT),
         KeyCode::Char(c) if chord && c.is_uppercase() => {
@@ -31,6 +36,7 @@ pub(super) fn parse_key(text: &str) -> Option<Key> {
             "ctrl" => KeyModifiers::CONTROL,
             "alt" => KeyModifiers::ALT,
             "shift" => KeyModifiers::SHIFT,
+            "cmd" | "super" => KeyModifiers::SUPER,
             _ => return None,
         };
     }
@@ -68,7 +74,7 @@ pub(super) fn parse_key(text: &str) -> Option<Key> {
 /// needed to type and move.
 pub fn config_name(event: KeyEvent) -> Option<String> {
     let (code, mods) = normalize(event.code, event.modifiers);
-    let chord = mods.intersects(KeyModifiers::CONTROL | KeyModifiers::ALT);
+    let chord = mods.intersects(CHORD);
     let name = match code {
         KeyCode::Char(' ') if chord => "space".into(),
         KeyCode::Char('+') if chord => "plus".into(),
@@ -92,6 +98,7 @@ pub fn config_name(event: KeyEvent) -> Option<String> {
     let prefixes = [
         (KeyModifiers::CONTROL, "ctrl+"),
         (KeyModifiers::ALT, "alt+"),
+        (KeyModifiers::SUPER, "cmd+"),
         (KeyModifiers::SHIFT, "shift+"),
     ];
     let prefix: String = prefixes.iter().filter(|p| mods.contains(p.0)).map(|p| p.1).collect();
@@ -103,6 +110,7 @@ pub(super) fn describe((code, mods): Key) -> String {
     for (flag, name) in [
         (KeyModifiers::CONTROL, "Ctrl+"),
         (KeyModifiers::ALT, "Alt+"),
+        (KeyModifiers::SUPER, "Cmd+"),
         (KeyModifiers::SHIFT, "Shift+"),
     ] {
         if mods.contains(flag) {
@@ -116,5 +124,15 @@ pub(super) fn describe((code, mods): Key) -> String {
         KeyCode::PageUp => "PgUp".into(),
         KeyCode::PageDown => "PgDn".into(),
         other => format!("{other:?}"),
+    }
+}
+
+/// Command keys that macOS or the terminal usually keep: another binding of the
+/// same command is better shown.
+pub(super) fn kept_by_terminal((code, mods): Key) -> bool {
+    match code {
+        KeyCode::Char(c) if mods.contains(KeyModifiers::SHIFT) => "dptw[]".contains(c),
+        KeyCode::Char(c) => "qwntadfhm,[]-=".contains(c) || c.is_ascii_digit(),
+        _ => true,
     }
 }

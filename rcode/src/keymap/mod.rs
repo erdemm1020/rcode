@@ -9,7 +9,7 @@ mod names;
 
 use defaults::*;
 pub use names::config_name;
-use names::{Key, describe, normalize, parse_key};
+use names::{Key, describe, kept_by_terminal, normalize, parse_key};
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Context {
@@ -39,6 +39,8 @@ pub struct Keymap {
     completion: Table,
     terminal: Table,
     vim: Table,
+    /// The terminal can report Command: it is the key to show.
+    command: bool,
 }
 
 impl Keymap {
@@ -64,20 +66,30 @@ impl Keymap {
         let mut vim = defaults(VIM);
         overlay(&mut vim, &config.vim_keys, &mut errors);
         overlay(&mut explorer, &config.explorer_keys, &mut errors);
-        let (list, completion) = (defaults(LIST), defaults(COMPLETION));
+        let (mut list, completion) = (defaults(LIST), defaults(COMPLETION));
+        mirror(&mut editor, &config.keys);
+        mirror(&mut prompt, &config.prompt_keys);
+        mirror(&mut explorer, &config.explorer_keys);
+        mirror(&mut list, &BTreeMap::new());
         let mut terminal = defaults(TERMINAL);
         overlay(&mut terminal, &config.terminal_keys, &mut errors);
-        (Self { editor, prompt, explorer, list, completion, terminal, vim }, errors)
+        let command = false;
+        (Self { editor, prompt, explorer, list, completion, terminal, vim, command }, errors)
     }
 
     pub fn resolve(&self, context: Context, event: KeyEvent) -> Option<Action> {
         let key = normalize(event.code, event.modifiers);
         let ctrl = event.modifiers.contains(KeyModifiers::CONTROL);
         let alt = event.modifiers.contains(KeyModifiers::ALT);
+        // Command is never text, nor meant for a program or for Vim.
+        let command = event.modifiers.contains(KeyModifiers::SUPER);
         match context {
             Context::VimNormal => {
                 if let Some(action) = self.vim.get(&key) {
                     return Some(action.clone());
+                }
+                if command {
+                    return self.editor.get(&key).cloned();
                 }
                 let engine =
                     ctrl && !alt && matches!(event.code, KeyCode::Char(c) if VIM_CTRL.contains(c));
@@ -103,7 +115,10 @@ impl Keymap {
         }
         if context == Context::Terminal {
             let bound = self.terminal.get(&key).cloned();
-            return Some(bound.unwrap_or(Action::TerminalKey(event)));
+            return match command {
+                true => bound,
+                false => Some(bound.unwrap_or(Action::TerminalKey(event))),
+            };
         }
         let local = match context {
             Context::Editor | Context::Terminal | Context::VimNormal | Context::VimInsert => None,
@@ -144,16 +159,57 @@ impl Keymap {
     /// The binding of `action` while the terminal has the keys.
     pub fn terminal_shortcut(&self, action: &Action) -> Option<String> {
         let bound = self.terminal.iter().filter(|(_, a)| *a == action);
-        bound.map(|(key, _)| describe(*key)).min_by_key(|text| (text.len(), text.clone()))
+        self.best(bound.map(|(key, _)| *key))
     }
 
     pub fn shortcut(&self, action: &Action) -> Option<String> {
-        [&self.editor, &self.explorer, &self.terminal]
-            .into_iter()
-            .flatten()
-            .filter(|(_, a)| *a == action)
-            .map(|(key, _)| describe(*key))
-            .min_by_key(|text| (text.len(), text.clone()))
+        let tables = [&self.editor, &self.explorer, &self.terminal].into_iter().flatten();
+        self.best(tables.filter(|(_, a)| *a == action).map(|(key, _)| *key))
+    }
+
+    /// Whether the shortcuts shown are the Command ones.
+    pub fn show_command(&mut self, on: bool) {
+        self.command = on;
+    }
+
+    pub fn shows_command(&self) -> bool {
+        self.command
+    }
+
+    /// The key to write: Command when it can be pressed, then the shortest.
+    fn best(&self, keys: impl Iterator<Item = Key>) -> Option<String> {
+        let ranked = keys.map(|key| {
+            let rank = match key.1.contains(KeyModifiers::SUPER) {
+                false => 1,
+                true if self.command && !kept_by_terminal(key) => 0,
+                true => 2,
+            };
+            (rank, describe(key))
+        });
+        ranked.min_by_key(|(rank, text)| (*rank, text.len(), text.clone())).map(|best| best.1)
+    }
+}
+
+/// Gives Command what Control does, unless Command already means something else
+/// or the user chose for that key. Quitting stays on Control: Command+Q closes
+/// the terminal itself. Space is Spotlight's; deleting differs on macOS.
+fn mirror(table: &mut Table, user: &BTreeMap<String, String>) {
+    let chosen: Vec<Key> = user.keys().filter_map(|text| parse_key(text)).collect();
+    let copies: Vec<(Key, Action)> = table
+        .iter()
+        .filter_map(|(&(code, mods), action)| {
+            let left_out = match code {
+                KeyCode::Char(c) => c == 'q' || c == ' ' || c.is_ascii_digit(),
+                KeyCode::Backspace | KeyCode::Delete => true,
+                _ => false,
+            };
+            let key = (code, (mods - KeyModifiers::CONTROL) | KeyModifiers::SUPER);
+            let wanted = mods.contains(KeyModifiers::CONTROL) && !left_out;
+            (wanted && !chosen.contains(&key)).then(|| (key, action.clone()))
+        })
+        .collect();
+    for (key, action) in copies {
+        table.entry(key).or_insert(action);
     }
 }
 

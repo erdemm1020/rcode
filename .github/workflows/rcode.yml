@@ -3,9 +3,9 @@ name: rcode
 
 on:
   push:
-    paths: ["TUICode/**", ".github/workflows/rcode.yml"]
+    paths: ["rcode/**", ".github/workflows/rcode.yml"]
   pull_request:
-    paths: ["TUICode/**", ".github/workflows/rcode.yml"]
+    paths: ["rcode/**", ".github/workflows/rcode.yml"]
   workflow_dispatch:
 
 # The code is only read.
@@ -29,7 +29,7 @@ jobs:
     defaults:
       run:
         shell: bash
-        working-directory: TUICode
+        working-directory: rcode
     env:
       CARGO_TERM_COLOR: always
     steps:
@@ -48,8 +48,8 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-            TUICode/target
-          key: ${{ runner.os }}-${{ hashFiles('TUICode/Cargo.lock') }}
+            rcode/target
+          key: ${{ runner.os }}-${{ hashFiles('rcode/Cargo.lock') }}
           restore-keys: ${{ runner.os }}-
 
       - name: Format

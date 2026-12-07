@@ -91,7 +91,7 @@ impl App {
     /// Gives a command the key just pressed.
     pub(super) fn bind_key(&mut self, name: &str, event: KeyEvent) {
         let Some(key) = config_name(event) else {
-            return self.notify("Touche réservée à la saisie : ajoutez Ctrl ou Alt");
+            return self.notify("Touche réservée à la saisie : ajoutez Ctrl, Alt ou Cmd");
         };
         let mut config = self.config.clone();
         let mut writes: Vec<Write> = Vec::new();
@@ -183,7 +183,8 @@ impl App {
     fn apply_config(&mut self, config: Config) {
         let old = std::mem::replace(&mut self.config, config);
         let new = self.config.clone();
-        let (keymap, errors) = Keymap::new(&new);
+        let (mut keymap, errors) = Keymap::new(&new);
+        keymap.show_command(self.keymap.shows_command());
         self.keymap = keymap;
         errors.iter().for_each(|e| self.notify(e));
         self.set_controls();

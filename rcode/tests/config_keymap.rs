@@ -130,3 +130,79 @@ fn the_terminal_only_keeps_a_few_keys_for_the_editor() {
     assert_eq!(c.terminal.height, 20);
     assert!(Config::parse("[terminal]\nheight = 1").is_err());
 }
+
+#[test]
+fn command_does_what_control_does() {
+    use KeyCode::Char;
+    assert_eq!(editor(Char('s'), M::SUPER), Some(Action::Save));
+    assert_eq!(editor(Char('z'), M::SUPER), Some(Action::Undo));
+    assert_eq!(editor(Char('Z'), M::SUPER | M::SHIFT), Some(Action::Redo));
+    assert_eq!(editor(Char('f'), M::SUPER), Some(Action::Find));
+    let map = Keymap::new(&Config::default()).0;
+    let in_prompt = press(&map, Context::Prompt, Char('a'), M::SUPER);
+    assert_eq!(in_prompt, Some(Action::ReplaceAll));
+}
+
+#[test]
+fn command_keeps_its_mac_meanings() {
+    use KeyCode::*;
+    assert_eq!(editor(Char('g'), M::SUPER), Some(Action::FindNext));
+    assert_eq!(editor(Left, M::SUPER), Some(Action::Move(Motion::Home)));
+    assert_eq!(editor(Right, M::SUPER | M::SHIFT), Some(Action::Select(Motion::End)));
+    assert_eq!(editor(Up, M::SUPER), Some(Action::Move(Motion::DocStart)));
+    assert_eq!(editor(Down, M::SUPER), Some(Action::Move(Motion::DocEnd)));
+}
+
+#[test]
+fn command_never_quits_nor_types() {
+    use KeyCode::*;
+    for code in [Char('q'), Char('l'), Char(' '), Char('4'), Backspace] {
+        assert_eq!(editor(code, M::SUPER), None, "{code:?}");
+    }
+}
+
+#[test]
+fn command_keys_can_be_bound_and_unbound() {
+    let text = "[keys]\n\"cmd+s\" = \"none\"\n\"ctrl+l\" = \"quit\"\n\"super+i\" = \"new\"";
+    let (map, errors) = Keymap::new(&Config::parse(text).unwrap());
+    assert!(errors.is_empty());
+    let with = |c, m| press(&map, Context::Editor, KeyCode::Char(c), m);
+    assert_eq!(with('s', M::SUPER), None);
+    assert_eq!(with('s', M::CONTROL), Some(Action::Save));
+    // A binding of the user's on Ctrl follows on Command.
+    assert_eq!(with('l', M::SUPER), Some(Action::Quit));
+    assert_eq!(with('i', M::SUPER), Some(Action::New));
+    let pressed = KeyEvent::new(KeyCode::Char('i'), M::SUPER);
+    assert_eq!(rcode::keymap::config_name(pressed).as_deref(), Some("cmd+i"));
+}
+
+#[test]
+fn command_in_the_terminal_never_reaches_the_program() {
+    let map = Keymap::new(&Config::default()).0;
+    let in_term = |c| press(&map, Context::Terminal, KeyCode::Char(c), M::SUPER);
+    assert_eq!(in_term('c'), Some(Action::Copy));
+    assert_eq!(in_term('j'), Some(Action::ToggleTerminal));
+    // Neither an interrupt, nor the letter.
+    assert_eq!(in_term('s'), None);
+    assert_eq!(in_term('d'), None);
+}
+
+#[test]
+fn command_is_not_a_vim_command() {
+    let map = Keymap::new(&Config::default()).0;
+    let normal = |c| press(&map, Context::VimNormal, KeyCode::Char(c), M::SUPER);
+    assert_eq!(normal('s'), Some(Action::Save));
+    assert_eq!(normal('o'), Some(Action::Open));
+    assert_eq!(normal('l'), None);
+}
+
+#[test]
+fn command_is_shown_only_when_it_can_be_pressed() {
+    let mut map = Keymap::new(&Config::default()).0;
+    assert_eq!(map.shortcut(&Action::Save).as_deref(), Some("Ctrl+S"));
+    map.show_command(true);
+    assert_eq!(map.shortcut(&Action::Save).as_deref(), Some("Cmd+S"));
+    // Terminals keep Cmd+F and Cmd+Q for themselves.
+    assert_eq!(map.shortcut(&Action::Find).as_deref(), Some("Ctrl+F"));
+    assert_eq!(map.shortcut(&Action::Quit).as_deref(), Some("Ctrl+Q"));
+}

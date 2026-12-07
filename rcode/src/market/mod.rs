@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::Arc;
 
-const REPOSITORY: &str = "https://raw.githubusercontent.com/erdemm1020/rcode/main/TUICode/market";
+const REPOSITORY: &str = "https://raw.githubusercontent.com/erdemm1020/rcode/main/rcode/market";
 pub const INDEX: &str = "index.toml";
 /// Largest file accepted from the network.
 const LIMIT: usize = 256 * 1024;

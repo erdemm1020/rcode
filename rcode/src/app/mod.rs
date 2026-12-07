@@ -233,6 +233,11 @@ impl App {
         &self.keymap
     }
 
+    /// The terminal reports Command: show it in the shortcuts.
+    pub fn set_command_key(&mut self, on: bool) {
+        self.keymap.show_command(on);
+    }
+
     pub fn workspace(&self) -> &Workspace {
         &self.workspace
     }

@@ -397,3 +397,24 @@ fn long_names_and_narrow_screens_stay_readable() {
     assert!(lines.iter().any(|l| l.contains("… Ctrl+N")), "{lines:#?}");
     assert!(lines.iter().any(|l| l.contains("q fermer")), "{lines:#?}");
 }
+
+#[test]
+fn command_stays_shown_and_can_be_captured() {
+    let (mut app, file) = start("");
+    app.set_command_key(true);
+    setting(&mut app, "raccourci fichier : enregistrer");
+    assert_eq!(selected(&app).1, "Cmd+S");
+    press(&mut app, KeyCode::Enter);
+    key(&mut app, KeyCode::Char('i'), M::SUPER);
+    // The configuration was applied again: Command is still the key to show.
+    assert_eq!(selected(&app).1, "Cmd+I");
+    assert_eq!(app.keymap().shortcut(&rcode::action::Action::Open).as_deref(), Some("Cmd+O"));
+    assert!(fs::read_to_string(&file).unwrap().contains("\"cmd+i\" = \"save\""));
+    close(&mut app);
+    typed(&mut app, "!");
+    key(&mut app, KeyCode::Char('s'), M::SUPER);
+    key(&mut app, KeyCode::Char('s'), M::CONTROL);
+    assert!(app.doc().is_modified(), "the former keys are gone");
+    key(&mut app, KeyCode::Char('i'), M::SUPER);
+    assert!(!app.doc().is_modified());
+}

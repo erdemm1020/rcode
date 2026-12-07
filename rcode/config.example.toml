@@ -54,6 +54,7 @@ shell = ""             # vide : votre shell habituel
 # Modificateurs : ctrl, alt, shift. Actions : voir src/action.rs.
 claude = "claude"      # Claude Code, ouvert à droite avec Alt+C
 
+# Modificateurs : ctrl, alt, shift, cmd (macOS). Cmd reprend les raccourcis de Ctrl.
 [keys]
 # "ctrl+d" = "delete"
 # "ctrl+h" = "none"

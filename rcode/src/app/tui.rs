@@ -21,7 +21,7 @@ fn enable_extras(mouse: bool) {
     if mouse {
         let _ = execute!(stdout(), EnableMouseCapture);
     }
-    // Lets the terminal report Ctrl+Shift+letter and friends, when it can.
+    // Lets the terminal report Ctrl+Shift+letter, Command and friends, when it can.
     let flags = KeyboardEnhancementFlags::DISAMBIGUATE_ESCAPE_CODES;
     let _ = execute!(stdout(), PushKeyboardEnhancementFlags(flags));
 }
@@ -58,6 +58,14 @@ pub fn run(mut app: App) -> io::Result<()> {
         hook(info);
     }));
     enable_extras(app.config().editor.mouse);
+
+    // Asked before the input thread reads the terminal. Only a terminal speaking
+    // this protocol can report Command.
+    #[cfg(target_os = "macos")]
+    app.set_command_key(matches!(
+        ratatui::crossterm::terminal::supports_keyboard_enhancement(),
+        Ok(true)
+    ));
 
     let (sender, messages) = channel();
     app.attach(sender.clone());

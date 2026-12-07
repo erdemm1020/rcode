@@ -26,6 +26,10 @@ pub(super) const EDITOR: &[(&str, &str)] = &[
     ("ctrl+h", "replace"),
     ("f3", "find_next"),
     ("shift+f3", "find_prev"),
+    // Command does what Control does (see `mirror`); these differ, as on macOS.
+    ("cmd+g", "find_next"),
+    ("cmd+shift+g", "find_prev"),
+    ("cmd+alt+f", "replace"),
     ("enter", "newline"),
     ("shift+enter", "newline"),
     ("backspace", "backspace"),
@@ -105,6 +109,10 @@ pub(super) const MOTIONS: &[(&str, &str)] = &[
     ("pagedown", "page_down"),
     ("ctrl+home", "doc_start"),
     ("ctrl+end", "doc_end"),
+    ("cmd+left", "home"),
+    ("cmd+right", "end"),
+    ("cmd+up", "doc_start"),
+    ("cmd+down", "doc_end"),
 ];
 
 pub(super) const PROMPT: &[(&str, &str)] = &[
@@ -151,6 +159,11 @@ pub(super) const TERMINAL: &[(&str, &str)] = &[
     ("shift+pagedown", "terminal_page_down"),
     ("ctrl+shift+c", "copy"),
     ("ctrl+shift+v", "paste"),
+    // The program never sees Command: these cannot be missed by it.
+    ("cmd+c", "copy"),
+    ("cmd+v", "paste"),
+    ("cmd+j", "toggle_terminal"),
+    ("cmd+shift+p", "palette"),
     ("alt+c", "claude_code"),
     ("ctrl+alt+up", "taller"),
     ("ctrl+alt+down", "shorter"),

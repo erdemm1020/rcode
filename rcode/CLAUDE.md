@@ -23,6 +23,10 @@ saisie / LSP / PTY / Git / recherche  (threads)
   Sans `App::attach` rien n'est analysé ; sans `App::set_connector` aucun serveur ne démarre.
 - Toute commande est une `Action`. Clavier, souris et palette passent par le même dispatch.
 - Keymap : `(contexte, mode, touches) -> Action`, chargée du TOML. Vim = un mode de plus.
+- `Cmd` (`SUPER`, `"cmd+..."` dans le TOML) : `keymap::mirror` copie les raccourcis `Ctrl` après
+  ceux de l'utilisateur (sauf `q`, espace, chiffres, effacement). Jamais du texte, ni envoyé au
+  programme du terminal ou au moteur Vim. Affiché seulement si `App::set_command_key` (macOS et
+  protocole Kitty), hors touches que le terminal garde (`names::kept_by_terminal`).
 - `text/` ne dépend ni de ratatui ni de crossterm.
 - Un document peut être affiché par plusieurs vues : `Document::focus_view` donne à chacune
   son curseur ; toute modification passe par `Document::mutate`, qui décale les autres.
@@ -223,6 +227,8 @@ Toute autre dépendance doit être justifiée. Dépendance ajoutée à la phase 
 - Fichier > 16 Mo : non envoyé au serveur.
 - Aperçus des références lus sur le thread principal (500 lieux, fichiers de 1 Mo au plus).
 - C/C++ : sans `compile_commands.json`, clangd peut renommer incomplètement.
+- Vim, mode visuel : copier et couper de l'éditeur (`Ctrl` ou `Cmd` + `C`/`X`) prennent la ligne
+  entière, pas la sélection (`y`, `d` sont justes).
 - Vim : pas de bloc visuel, macros, marques, registres nommés (sauf `"+`), ni d'expressions
   régulières (`/` et `:s` en texte simple) ; `.` ignore un nouveau compteur. La grammaire des
   mouvements et opérateurs est fixe : `[vim_keys]` ajoute des raccourcis, sans la redéfinir.
@@ -265,7 +271,7 @@ Toute autre dépendance doit être justifiée. Dépendance ajoutée à la phase 
   intégré sont réservés à Unix. Un collage envoyé comme frappes serait déformé
   par l'indentation et la fermeture automatiques (`auto_indent`, `auto_close`).
 - `Ctrl+,` demande aussi le protocole Kitty : repli `Maj+F1`, ou la palette.
-- Certains raccourcis (Ctrl+Maj+lettre) exigent le protocole clavier Kitty : prévoir un repli (ex. F1 = palette). Cmd (macOS) n'est pas transmis par la plupart des terminaux.
+- Certains raccourcis (Ctrl+Maj+lettre) exigent le protocole clavier Kitty : prévoir un repli (ex. F1 = palette). Cmd (macOS) n'est transmis que par ces terminaux, et seulement s'ils ne la gardent pas : tout raccourci `Cmd` double un raccourci accessible sans elle. Ghostty transforme `Cmd+←`/`→` en `Ctrl+A`/`E`, indiscernables.
 
 ## Conventions
 
@@ -296,7 +302,7 @@ cargo install --path .        # installe `rcode` dans ~/.cargo/bin
 ## Intégration continue
 
 `../.github/workflows/rcode.yml` (racine du dépôt) : lint, tests et build `release` sous Linux
-et Windows à chaque envoi touchant `TUICode/`. Rust stable le plus récent : un nouveau lint
+et Windows à chaque envoi touchant `rcode/`. Rust stable le plus récent : un nouveau lint
 peut faire échouer sans changement du code. Fins de ligne LF imposées (`.gitattributes`).
 
 ## Publication
