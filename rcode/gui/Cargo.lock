@@ -5021,7 +5021,7 @@ dependencies = [
 
 [[package]]
 name = "rcode"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "arboard",
  "ignore",
@@ -5054,7 +5054,7 @@ dependencies = [
 
 [[package]]
 name = "rcode-gui"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "futures",
  "gpui-pre",
