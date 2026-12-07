@@ -19,6 +19,7 @@ const BUILTIN: &[(&str, &str)] = &[
     ("yaml", include_str!("../../languages/yaml.toml")),
     ("html", include_str!("../../languages/html.toml")),
     ("css", include_str!("../../languages/css.toml")),
+    ("xml", include_str!("../../languages/xml.toml")),
 ];
 
 #[derive(Deserialize, Clone, Debug)]
@@ -79,6 +80,7 @@ impl Language {
         let pairs: Vec<&str> = self.pairs.iter().map(String::as_str).collect();
         let mut rules = Rules::new(&pairs, &self.indent_after, self.line_comment.as_deref());
         rules.close_tags = self.close_tags;
+        rules.html = self.grammar.as_deref() == Some("html");
         rules
     }
 }

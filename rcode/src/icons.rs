@@ -42,6 +42,7 @@ fn file(name: &str) -> (&'static str, Color) {
         "json" => ("\u{e60b}", YELLOW),
         "yaml" | "yml" | "toml" | "ini" | "cfg" | "conf" => ("\u{e615}", GREY),
         "html" | "htm" => ("\u{e736}", ORANGE),
+        "xml" | "xaml" | "axaml" | "csproj" | "slnx" => ("\u{f05c0}", ORANGE),
         "css" | "scss" => ("\u{e749}", BLUE),
         "sh" | "bash" | "zsh" | "ps1" => ("\u{f489}", GREEN),
         "png" | "jpg" | "jpeg" | "gif" | "webp" | "bmp" | "svg" => ("\u{f1c5}", PURPLE),

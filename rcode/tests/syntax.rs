@@ -35,6 +35,13 @@ fn files_are_recognised_by_extension() {
         ("README.md", "Markdown"),
         ("ci.yml", "YAML"),
         ("ci.yaml", "YAML"),
+        ("a.xml", "XML"),
+        ("MainWindow.axaml", "XML"),
+        ("App.XAML", "XML"),
+        ("App.csproj", "XML"),
+        ("icon.svg", "XML"),
+        ("app.config", "XML"),
+        ("programView.axaml.cs", "C#"),
     ] {
         assert_eq!(language(file).as_deref(), Some(expected), "{file}");
     }
@@ -45,7 +52,7 @@ fn files_are_recognised_by_extension() {
 #[test]
 fn every_builtin_language_has_a_server_and_a_grammar_that_loads() {
     let registry = Registry::builtin();
-    assert_eq!(registry.languages().len(), 12);
+    assert_eq!(registry.languages().len(), 13);
     for language in registry.languages() {
         assert!(language.server.is_some(), "{}", language.name);
         let grammar = language.grammar.as_deref().unwrap();

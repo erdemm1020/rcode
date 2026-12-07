@@ -199,3 +199,39 @@ fn a_reparse_that_takes_too_long_is_abandoned() {
     let screen = draw(&mut app);
     assert_eq!(Some(cell(&screen, "fn ").fg), app.theme().syntax("keyword").fg);
 }
+
+#[test]
+fn xml_is_coloured() {
+    let (mut app, rx) = start("a.axaml", "<Grid Margin=\"4\">\n</Grid>\n");
+    settle(&mut app, &rx);
+    let screen = draw(&mut app);
+    let theme = app.theme();
+    assert_eq!(Some(cell(&screen, "Grid").fg), theme.syntax("tag").fg);
+    assert_eq!(Some(cell(&screen, "\"4\"").fg), theme.syntax("string").fg);
+}
+
+#[test]
+fn embedded_data_does_not_take_the_colours_away() {
+    // A picture written in base64, left in a comment: one node, however long.
+    let code = format!("class A {{\n    // \"{}\"\n}}\n", "/9j4AAQSkZJRg+A=".repeat(100_000));
+    let (mut app, rx) = start("MainWindow.axaml.cs", &code);
+    settle(&mut app, &rx);
+    let screen = draw(&mut app);
+    assert_eq!(Some(cell(&screen, "class").fg), app.theme().syntax("keyword").fg);
+    assert!(!line(&screen, 9).contains("sans couleurs"));
+}
+
+#[test]
+fn instructions_with_windows_line_ends_are_not_errors() {
+    // How MAUI files begin; the grammar rejects the line end.
+    let header = "<?xml version=\"1.0\"?>\r\n<?xaml-comp compile=\"true\" ?>\r\n";
+    let (mut app, rx) = start("a.xaml", &format!("{header}<A>\r\n</A>\r\n"));
+    settle(&mut app, &rx);
+    assert!(!line(&draw(&mut app), 9).contains('✗'), "{}", line(&draw(&mut app), 9));
+    // Real mistakes are still shown, an unfinished instruction among them.
+    for broken in ["<A>\r\n<B>\r\n</A>\r\n", "<?pi a\r\n<A/>\r\n"] {
+        let (mut app, rx) = start("b.xaml", broken);
+        settle(&mut app, &rx);
+        assert!(line(&draw(&mut app), 9).contains('✗'), "{broken:?}");
+    }
+}

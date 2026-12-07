@@ -50,7 +50,10 @@ pub(super) fn spawn(reply: impl Fn(Parsed) + Send + 'static) -> Sender<Job> {
                 let budget = if job.old.is_some() { AGAIN } else { FIRST };
                 let tree = parse_within(&grammar, &job.rope, job.old.as_ref(), budget.into());
                 tree.map(|tree| {
-                    let errors = errors(&tree);
+                    let mut errors = errors(&tree);
+                    if job.grammar == "xml" {
+                        errors.retain(|e| !complete_instruction(&job.rope, e));
+                    }
                     let layers = layers(&grammar, &tree, &job.rope);
                     Outcome { grammar, tree, layers, errors }
                 })
@@ -59,4 +62,12 @@ pub(super) fn spawn(reply: impl Fn(Parsed) + Send + 'static) -> Sender<Job> {
         }
     });
     sender
+}
+
+/// The XML grammar rejects `<?name ...?>` when a Windows line end follows.
+fn complete_instruction(rope: &Rope, error: &SyntaxError) -> bool {
+    let Some(text) = rope.get_byte_slice(error.start..error.end) else { return false };
+    let text = text.to_string();
+    let text = text.trim_end();
+    text.starts_with("<?") && text.ends_with("?>") && text.matches("<?").count() == 1
 }

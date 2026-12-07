@@ -13,10 +13,31 @@ const MAX_BYTES: usize = 16 * 1024 * 1024;
 /// Minified files are far worse: above this size, their lines must be reasonable.
 const DENSE_BYTES: usize = 1024 * 1024;
 const DENSE_LINE: usize = 1000;
+/// A run of letters this long is data (base64, hexadecimal): one node however
+/// long, so it does not make a file dense.
+const DATA_RUN: usize = 200;
 
 fn too_large(rope: &Rope) -> bool {
     let bytes = rope.len_bytes();
-    bytes > MAX_BYTES || (bytes > DENSE_BYTES && bytes / rope.len_lines() > DENSE_LINE)
+    let allowed = rope.len_lines().saturating_mul(DENSE_LINE).max(DENSE_BYTES);
+    bytes > MAX_BYTES || (bytes > allowed && dense_bytes(rope, allowed) > allowed)
+}
+
+/// The bytes outside long runs of data, counted until they exceed `enough`.
+fn dense_bytes(rope: &Rope, enough: usize) -> usize {
+    let (mut counted, mut run) = (0, 0);
+    for byte in rope.bytes() {
+        if byte.is_ascii_alphanumeric() || b"+/=".contains(&byte) {
+            run += 1;
+            continue;
+        }
+        counted += if run < DATA_RUN { run + 1 } else { 1 };
+        run = 0;
+        if counted > enough {
+            return counted;
+        }
+    }
+    counted + if run < DATA_RUN { run } else { 0 }
 }
 
 /// A job being processed, and what happened to the text meanwhile.
@@ -37,6 +58,8 @@ struct State {
     errors: Vec<SyntaxError>,
     /// Left uncoloured because of its size or the time it takes.
     plain: bool,
+    /// Too large to be parsed, as of the last change of the text.
+    large: bool,
     /// The first parse took too long: not tried again.
     gave_up: bool,
     /// The text changed since the last job was sent.
@@ -100,7 +123,10 @@ impl Highlighter {
             }
         }
         let grammar = language.and_then(|l| l.grammar.as_ref());
-        state.plain = grammar.is_some() && (state.gave_up || too_large(rope));
+        if changed || edits.is_none_or(|e| !e.is_empty()) {
+            state.large = too_large(rope);
+        }
+        state.plain = grammar.is_some() && (state.gave_up || state.large);
         if let (Some(worker), Some(grammar)) = (&self.worker, grammar)
             && state.stale
             && state.pending.is_none()

@@ -129,6 +129,25 @@ fn tags_close_themselves_and_indent() {
     assert_eq!(typed("<br>", "\n"), "<br>\n|");
 }
 
+#[test]
+fn xml_tags_close_whatever_their_name() {
+    let rules = Registry::builtin().detect(Path::new("a.axaml")).unwrap().rules();
+    let typed = |before: &str| {
+        let mut d = Document::new(before);
+        d.rules = rules.clone();
+        d.set_cursor(before.chars().count(), false);
+        d.type_char('>');
+        d.text()
+    };
+    // Names that mean something in a page are ordinary here.
+    assert_eq!(typed("<Link"), "<Link></Link>");
+    let styled = "<Style Selector=\"Button\"><Setter.Value";
+    assert_eq!(typed(styled), format!("{styled}></Setter.Value>"));
+    for open in ["<Image Source=\"a\" /", "<?xml version=\"1.0\"?", "<!-- x", "</Grid"] {
+        assert_eq!(typed(open), format!("{open}>"), "{open}");
+    }
+}
+
 fn start(file: &str, content: &str, preview: bool) -> (App, Receiver<Message>) {
     static NEXT: AtomicUsize = AtomicUsize::new(0);
     let number = NEXT.fetch_add(1, Ordering::Relaxed);

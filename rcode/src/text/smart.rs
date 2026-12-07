@@ -20,6 +20,8 @@ pub struct Rules {
     pub auto_indent: bool,
     /// Tags of a page close themselves and indent.
     pub close_tags: bool,
+    /// Those of HTML: some have no closing tag, and scripts hold no tags.
+    pub html: bool,
 }
 
 impl Rules {
@@ -36,6 +38,7 @@ impl Rules {
             auto_close: true,
             auto_indent: true,
             close_tags: false,
+            html: false,
         }
     }
 

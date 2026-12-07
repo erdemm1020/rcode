@@ -1,0 +1,15 @@
+name = "XML"
+grammar = "xml"
+extensions = [
+    "xml", "xaml", "axaml", "svg", "xsd", "xsl", "xslt", "plist",
+    # .NET
+    "csproj", "fsproj", "vbproj", "props", "targets", "resx", "slnx",
+]
+# `.config` alone may be anything.
+filenames = ["app.config", "web.config", "nuget.config", "packages.config"]
+language_id = "xml"
+pairs = ["()", "[]", "{}", '""', "''"]
+close_tags = true
+
+[server]
+command = "lemminx"

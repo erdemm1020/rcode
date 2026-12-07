@@ -9,8 +9,9 @@
 - Rouvrir un dossier rend ses onglets, ses divisions et ses curseurs
 - Retour à la ligne en option (`Alt+Z`)
 - Coloration Tree-sitter : C, C++, Rust, HTML, CSS, JavaScript, TypeScript, TSX, Python, C#,
-  Markdown, YAML ; les scripts et styles d'une page sont colorés aussi
-- Web : les couleurs écrites s'affichent dans leur couleur, les balises HTML se ferment seules
+  Markdown, YAML, XML (dont XAML, AXAML, `.csproj`, SVG) ; les scripts et styles d'une page sont
+  colorés aussi
+- Web : les couleurs écrites s'affichent dans leur couleur, les balises HTML et XML se ferment seules
 - Serveurs de langage : complétion, erreurs, informations au survol, définition, références,
   renommage, corrections rapides, formatage ; `Ctrl` + clic sur un nom mène à sa définition
 - Menu contextuel au clic droit : texte, onglets, explorateur, terminal
@@ -285,6 +286,7 @@ rcode les utilise s'ils sont installés et dans le `PATH` (avec rustup :
 | C# | `csharp-ls` |
 | Markdown | `marksman` |
 | YAML | `yaml-language-server` |
+| XML, XAML | `lemminx` |
 
 Les serveurs du web s'installent avec Node.js :
 `npm install -g typescript typescript-language-server vscode-langservers-extracted`.

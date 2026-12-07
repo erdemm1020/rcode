@@ -32,6 +32,11 @@ const CSS: &str = r#"
 ((plain_value) @variable (#match? @variable "^--"))
 "#;
 
+/// The quotes of a value in its colour, as in other editors.
+const XML: &str = r#"
+(AttValue ["\"" "'"] @string)
+"#;
+
 /// Elements of a page, and the language of what they hold.
 const PAGE: [(&str, &str); 2] = [("script_element", "javascript"), ("style_element", "css")];
 
@@ -64,6 +69,9 @@ fn source(name: &str) -> Option<Source> {
         "yaml" => (tree_sitter_yaml::LANGUAGE.into(), vec![tree_sitter_yaml::HIGHLIGHTS_QUERY]),
         "html" => (tree_sitter_html::LANGUAGE.into(), vec![tree_sitter_html::HIGHLIGHTS_QUERY]),
         "css" => (tree_sitter_css::LANGUAGE.into(), vec![tree_sitter_css::HIGHLIGHTS_QUERY, CSS]),
+        "xml" => {
+            (tree_sitter_xml::LANGUAGE_XML.into(), vec![tree_sitter_xml::XML_HIGHLIGHT_QUERY, XML])
+        }
         _ => return None,
     })
 }

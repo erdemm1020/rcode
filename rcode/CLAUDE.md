@@ -234,13 +234,17 @@ Toute autre dépendance doit être justifiée. Dépendance ajoutée à la phase 
   mouvements et opérateurs est fixe : `[vim_keys]` ajoute des raccourcis, sans la redéfinir.
 - Grand fichier avec une erreur de syntaxe près du début (environ 250 Ko et plus) : couleurs
   et erreurs figées jusqu'à ce que le code redevienne valide.
-- Sans couleurs : fichier > 16 Mo, ou > 1 Mo avec des lignes de plus de 1000 octets en moyenne.
+- Sans couleurs : fichier > 16 Mo, ou > 1 Mo avec des lignes de plus de 1000 octets en moyenne
+  (sans compter les données : suites de 200 lettres et chiffres ou plus, comme du base64).
+- XML : XAML et AXAML sont lus comme du XML ordinaire (pas de lien avec le code C#) ; pas
+  d'aperçu des couleurs. La grammaire refuse `<?…?>` suivi de CRLF : `syntax/worker.rs` tait
+  cette fausse erreur. Serveur `lemminx` jamais essayé pour de vrai.
 - Mémoire des arbres : environ 35 fois la taille du fichier (10 Mo -> 360 Mo).
 - C/C++ : les macros peuvent produire de fausses erreurs de syntaxe.
 - Markdown : pas de coloration dans les blocs de code.
 - Web : tout `<script>` est lu comme du JavaScript, quel que soit son `type` ; blocs de plus
   d'1 Mo ou au-delà de 200 sans couleurs ; pas d'erreurs de syntaxe signalées dans une page ;
-  pas de SCSS ni Less ; balises fermées en HTML seulement (pas en JSX). Serveurs HTML et CSS
+  pas de SCSS ni Less ; balises fermées en HTML et XML seulement (pas en JSX). Serveurs HTML et CSS
   jamais essayés pour de vrai.
 - Ajouter une grammaire exige de recompiler ; serveur de langage et extensions de fichiers se règlent en TOML.
 - UTF-8 uniquement ; les fins de ligne CRLF/LF sont préservées.
