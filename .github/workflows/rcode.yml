@@ -3,9 +3,9 @@ name: rcode
 
 on:
   push:
-    paths: ["rcode/**", ".github/workflows/rcode.yml"]
+    paths: ["rcode/**", ".github/workflows/rcode.yml", ".github/linux-gui-deps.sh"]
   pull_request:
-    paths: ["rcode/**", ".github/workflows/rcode.yml"]
+    paths: ["rcode/**", ".github/workflows/rcode.yml", ".github/linux-gui-deps.sh"]
   workflow_dispatch:
 
 # The code is only read.
@@ -49,7 +49,8 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             rcode/target
-          key: ${{ runner.os }}-${{ hashFiles('rcode/Cargo.lock') }}
+            rcode/gui/target
+          key: ${{ runner.os }}-${{ hashFiles('rcode/Cargo.lock', 'rcode/gui/Cargo.lock') }}
           restore-keys: ${{ runner.os }}-
 
       - name: Format
@@ -66,3 +67,52 @@ jobs:
 
       - name: Release build
         run: cargo build --locked --release
+
+  window:
+    name: fenêtre (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, macos-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+        working-directory: rcode/gui
+    env:
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Rust
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy,rustfmt
+          rustup default stable
+          rustc --version
+
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            rcode/gui/target
+          key: gui-${{ matrix.os }}-${{ hashFiles('rcode/gui/Cargo.lock') }}
+          restore-keys: gui-${{ matrix.os }}-
+
+      - name: Libraries
+        if: runner.os == 'Linux'
+        run: ../../.github/linux-gui-deps.sh
+
+      - name: Format
+        if: runner.os == 'Linux'
+        run: cargo fmt --check
+
+      - name: Lints
+        run: cargo clippy --locked --all-targets -- -D warnings
+
+      - name: Tests
+        if: success() || failure()
+        run: cargo test --locked --no-fail-fast

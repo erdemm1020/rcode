@@ -35,11 +35,14 @@ git diff --quiet HEAD -- . ../.github || die "des modifications ne sont pas enre
 
 if [[ $(scripts/version.sh) != "$version" ]]; then
     git rev-parse -q --verify "refs/tags/$tag" >/dev/null && die "le tag $tag existe déjà"
-    perl -pi -e 'if (!$done && /^version = /) { $_ = "version = \"'"$version"'\"\n"; $done = 1 }' \
-        Cargo.toml
+    for manifest in Cargo.toml gui/Cargo.toml; do
+        perl -pi -e 'if (!$done && /^version = /) { $_ = "version = \"'"$version"'\"\n"; $done = 1 }' \
+            "$manifest"
+    done
     cargo check -q
     cargo test -q
-    git commit -q -m "rcode $version" -- Cargo.toml Cargo.lock
+    (cd gui && cargo check -q && cargo test -q)
+    git commit -q -m "rcode $version" -- Cargo.toml Cargo.lock gui/Cargo.toml gui/Cargo.lock
 fi
 git push -q origin main
 git rev-parse -q --verify "refs/tags/$tag" >/dev/null || git tag -a "$tag" -m "rcode $version"

@@ -29,9 +29,10 @@ SOFTWARE.
 """
 
 
-def main(target, output):
+def linked_into(manifest, target):
+    """The packages of the program described by this manifest."""
     command = ["cargo", "metadata", "--format-version", "1", "--locked",
-               "--filter-platform", target]
+               "--manifest-path", manifest, "--filter-platform", target]
     data = json.loads(subprocess.check_output(command))
     packages = {p["id"]: p for p in data["packages"]}
     nodes = {n["id"]: n for n in data["resolve"]["nodes"]}
@@ -44,9 +45,19 @@ def main(target, output):
             if normal and dep["pkg"] not in linked:
                 linked.add(dep["pkg"])
                 queue.append(dep["pkg"])
+    return [packages[i] for i in linked]
+
+
+def main(target, output):
+    linked = {}
+    for manifest in ("Cargo.toml", "gui/Cargo.toml"):
+        for package in linked_into(manifest, target):
+            # The window uses the editor as a library: not a third party.
+            if package["name"] != "rcode":
+                linked[package["name"], package["version"]] = package
 
     listed, texts = [], {}
-    for package in sorted((packages[i] for i in linked), key=lambda p: (p["name"], p["version"])):
+    for _, package in sorted(linked.items()):
         title = f"{package['name']} {package['version']}"
         entry = f"{title}\n  License: {package.get('license') or 'see the texts below'}\n"
         if package.get("repository"):

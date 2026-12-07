@@ -29,7 +29,7 @@ def main(version, sums):
                 f"  end\n")
 
     print(f'''class Rcode < Formula
-  desc "Small and fast terminal code editor"
+  desc "Small and fast code editor, in the terminal or in a window"
   homepage "https://github.com/erdemm1020/rcode"
   license "MIT"
 
@@ -37,12 +37,26 @@ def main(version, sums):
 {system("on_linux", "aarch64-unknown-linux-gnu", "x86_64-unknown-linux-gnu")}
   def install
     bin.install "rcode"
+    bin.install_symlink "rcode" => "rcode-tui"
+    if OS.mac?
+      prefix.install "rcode.app"
+      bin.install_symlink prefix/"rcode.app/Contents/MacOS/rcode-gui"
+    else
+      bin.install "rcode-gui"
+    end
     pkgshare.install "config.example.toml"
     doc.install "THIRD-PARTY-LICENSES.txt"
   end
 
+  def caveats
+    return "rcode-gui needs libxcb, libxkbcommon-x11 and a Vulkan driver." if OS.linux?
+
+    "To have rcode in the Dock: cp -R #{{opt_prefix}}/rcode.app /Applications/"
+  end
+
   test do
     assert_match "rcode #{{version}}", shell_output("#{{bin}}/rcode --version")
+    assert_match "#{{version}}", shell_output("#{{bin}}/rcode-gui --version") if OS.mac?
   end
 end''')
 
