@@ -9,6 +9,7 @@ pub mod git;
 pub mod icons;
 pub mod images;
 pub mod keymap;
+pub mod launch;
 pub mod lsp;
 pub mod market;
 pub mod project;

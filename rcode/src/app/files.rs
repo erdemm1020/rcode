@@ -204,6 +204,30 @@ impl App {
         self.quit = true;
     }
 
+    /// Whether quitting now would lose modifications or stop a program.
+    pub fn would_lose(&self) -> bool {
+        self.workspace.unsaved() > 0 || self.terminals.busy() > 0
+    }
+
+    /// Opens what the system hands over (Finder, Dock). A folder comes back as
+    /// it was left when nothing can be lost; otherwise everything is added to
+    /// what is open.
+    pub fn open_from_system(&mut self, paths: &[PathBuf]) {
+        if !self.would_lose() && paths.iter().any(|p| p.is_dir()) {
+            self.save_session();
+            let args: Vec<FileArg> = paths
+                .iter()
+                .map(|p| FileArg { path: p.clone(), line: None, column: None })
+                .collect();
+            return self.open_args(&args);
+        }
+        for path in paths {
+            self.open_path(path);
+        }
+        self.view.follow = true;
+        self.sync_documents();
+    }
+
     pub(super) fn request_quit(&mut self) {
         let (unsaved, running) = (self.workspace.unsaved(), self.terminals.busy());
         if unsaved > 0 || running > 0 {

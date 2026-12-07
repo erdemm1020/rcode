@@ -13,10 +13,19 @@ mod settings;
 mod tabs;
 mod terminal;
 
+/// Texts and places the window shares with the terminal drawing.
+pub mod shared {
+    pub use super::bars::{PromptText, prompt_text, status_text};
+    pub use super::git_panel::{areas as git_areas, lines as git_lines};
+    pub use super::market::{CURRENT, SAMPLE};
+    pub use super::palette::note;
+    pub use super::tabs::{name, title};
+}
+
 use crate::app::{App, PaneArea, Screen};
 use crate::workspace::{Axis, Border};
 use ratatui::Frame;
-use ratatui::layout::{Constraint, Layout, Rect};
+use ratatui::layout::{Constraint, Layout, Position, Rect};
 
 fn gutter(app: &App, lines: usize, width: u16) -> u16 {
     match app.config().editor.line_numbers {
@@ -33,7 +42,8 @@ fn panes(app: &App, area: Rect) -> (Vec<PaneArea>, Vec<Border>) {
         .filter_map(|(id, area)| {
             let pane = app.workspace().pane_by_id(id)?;
             let doc = app.workspace().document(pane.views[pane.active].doc);
-            let tabs = Rect { height: area.height.min(1), ..area };
+            let rows = if app.windowed() { 2 } else { 1 };
+            let tabs = Rect { height: area.height.min(rows), ..area };
             let text = Rect { y: area.y + tabs.height, height: area.height - tabs.height, ..area };
             let gutter = match doc.is_image() {
                 true => 0,
@@ -47,6 +57,19 @@ fn panes(app: &App, area: Rect) -> (Vec<PaneArea>, Vec<Border>) {
 }
 
 pub fn draw(frame: &mut Frame, app: &mut App) {
+    if let Some(position) = compose(frame, app, true) {
+        frame.set_cursor_position(position);
+    }
+}
+
+/// Only the text of the editors and of the terminal, for a window painting the
+/// rest by itself. Returns where their caret goes.
+pub fn draw_text(frame: &mut Frame, app: &mut App) -> Option<Position> {
+    compose(frame, app, false)
+}
+
+/// Places everything, then draws it; `chrome` is what surrounds the text.
+fn compose(frame: &mut Frame, app: &mut App, chrome: bool) -> Option<Position> {
     let prompt_rows = app.prompt().map_or(0, |p| p.fields.len().max(1) as u16);
     let [main, prompt, status] = Layout::vertical([
         Constraint::Min(0),
@@ -58,7 +81,7 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
     // The explorer leaves the editors some room, half of a narrow screen.
     let widest = main.width.saturating_sub(20).max(main.width / 2);
     let tree_width = match app.explorer() {
-        Some(_) => app.explorer_width().min(widest),
+        Some(_) => app.explorer_columns().min(widest),
         None => 0,
     };
     let [tree, edge, rest] = Layout::horizontal([
@@ -132,10 +155,10 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
     let theme = app.theme();
     let whole = frame.area();
     frame.buffer_mut().set_style(whole, theme.text);
-    if let Some(explorer) = app.explorer() {
+    if let Some(explorer) = app.explorer().filter(|_| chrome) {
         explorer::draw(frame.buffer_mut(), app, explorer, tree);
     }
-    for line in separators {
+    for line in separators.into_iter().filter(|_| chrome) {
         for y in line.top()..line.bottom() {
             for x in line.left()..line.right() {
                 frame.buffer_mut()[(x, y)].set_symbol("│").set_style(theme.separator);
@@ -145,11 +168,15 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
     let mut cursor = None;
     for area in &pane_areas {
         let focused = area.pane == app.workspace().active_pane();
-        tabs::draw(frame.buffer_mut(), app, area, focused);
+        if chrome {
+            tabs::draw(frame.buffer_mut(), app, area, focused);
+        }
         let shown = app.workspace().pane_by_id(area.pane).map(|p| p.views[p.active].doc);
         let position = match shown.filter(|&d| app.workspace().document(d).is_image()) {
             Some(doc) => {
-                image::draw(frame.buffer_mut(), app, area, doc);
+                if chrome {
+                    image::draw(frame.buffer_mut(), app, area, doc);
+                }
                 None
             }
             None => editor::draw(frame.buffer_mut(), app, area, focused),
@@ -171,50 +198,50 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
         _ => Rect::default(),
     };
     app.set_completion_area(popup_area);
-    if let Some(c) = app.completion() {
+    if let Some(c) = app.completion().filter(|_| chrome) {
         completion::draw(frame.buffer_mut(), app, c, popup_area);
     }
     let anchored = app.info().zip(app.info_anchor());
     let info_area = anchored.map_or_else(Rect::default, |(i, at)| info::area(i, at, main));
     app.set_info_area(info_area);
-    if let Some(i) = app.info() {
+    if let Some(i) = app.info().filter(|_| chrome) {
         info::draw(frame.buffer_mut(), app, i, info_area);
     }
-    bars::status(frame, app, status);
-    if let Some(p) = app.prompt() {
+    if chrome {
+        bars::status(frame, app, status);
+    }
+    if let Some(p) = app.prompt().filter(|_| chrome) {
         cursor = bars::prompt(frame, app, p, prompt);
     }
-    if let Some(p) = app.palette() {
+    if let Some(p) = app.palette().filter(|_| chrome) {
         cursor = palette::draw(frame.buffer_mut(), app, p, popup, list);
     }
     let window = app.settings().map_or_else(Default::default, |_| settings::areas(frame.area()));
     app.set_settings_areas(window);
-    if let Some(w) = app.settings() {
+    if let Some(w) = app.settings().filter(|_| chrome) {
         let whole = frame.area();
         cursor = settings::draw(frame.buffer_mut(), app, w, whole);
     }
     let themes = app.market().map_or_else(Default::default, |_| market::areas(frame.area()));
     app.set_market_areas(themes);
-    if let Some(w) = app.market() {
+    if let Some(w) = app.market().filter(|_| chrome) {
         let whole = frame.area();
         cursor = market::draw(frame.buffer_mut(), app, w, whole);
     }
     let (git, scroll) =
         app.git_panel().map_or_else(Default::default, |p| git_panel::areas(frame.area(), p));
     app.set_git_areas(git, scroll);
-    if let Some(p) = app.git_panel() {
+    if let Some(p) = app.git_panel().filter(|_| chrome) {
         let whole = frame.area();
         cursor = git_panel::draw(frame.buffer_mut(), app, p, whole);
     }
     let menu_area = app.menu().map_or_else(Rect::default, |m| menu::area(m, frame.area()));
     app.set_menu_area(menu_area);
-    if let Some(m) = app.menu() {
+    if let Some(m) = app.menu().filter(|_| chrome) {
         menu::draw(frame.buffer_mut(), app, m, menu_area);
         cursor = None;
     }
-    if let Some(position) = cursor {
-        frame.set_cursor_position(position);
-    }
+    cursor
 }
 
 /// File names and messages may contain control characters.

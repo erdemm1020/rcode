@@ -30,6 +30,12 @@ delay = 400                  # millisecondes sans frappe avant de demander (0 à
 icons = true           # icônes Nerd Font (voir `rcode --install-font`)
 theme = "one-dark"     # one-dark, one-light, terminal, ou un fichier de themes/
 
+# La fenêtre de rcode-gui ; la version terminal les ignore.
+[gui]
+font = ""              # vide : une police de code présente sur le système
+font_size = 12         # texte du code, 8 à 32
+animations = true      # curseur qui glisse, fenêtres qui apparaissent en fondu
+
 [explorer]
 width = 30             # 10 à 100
 show_hidden = true     # fichiers commençant par un point

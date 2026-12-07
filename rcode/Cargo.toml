@@ -6,6 +6,7 @@ description = "Éditeur de code TUI léger et rapide"
 license = "MIT"
 repository = "https://github.com/erdemm1020/rcode"
 readme = "../README.md"
+default-run = "rcode"
 keywords = ["editor", "tui", "terminal", "lsp"]
 categories = ["command-line-utilities", "text-editors"]
 

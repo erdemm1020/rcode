@@ -81,7 +81,8 @@ impl App {
 
     /// Asks for what the new screen needs and the cache lacks.
     pub(super) fn arrange_pictures(&mut self, screen: &Screen) {
-        if self.pictures_off() {
+        // A window loads and shows pictures by itself.
+        if self.pictures_off() || self.windowed() {
             return;
         }
         let mut visible = Vec::new();

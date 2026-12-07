@@ -14,6 +14,7 @@ pub struct Config {
     pub images: Images,
     pub terminal: Terminal,
     pub ai: Ai,
+    pub gui: Gui,
     /// `"ctrl+s" = "save"`; the action `"none"` removes a binding.
     pub keys: BTreeMap<String, String>,
     pub prompt_keys: BTreeMap<String, String>,
@@ -21,6 +22,23 @@ pub struct Config {
     pub terminal_keys: BTreeMap<String, String>,
     /// Added to the Vim normal mode.
     pub vim_keys: BTreeMap<String, String>,
+}
+
+/// The window of `rcode-gui`; the terminal version ignores these.
+#[derive(Deserialize, Clone, PartialEq, Debug)]
+#[serde(default, deny_unknown_fields)]
+pub struct Gui {
+    /// Empty: a code font found on the system.
+    pub font: String,
+    pub font_size: u16,
+    /// Gliding caret, fading popups.
+    pub animations: bool,
+}
+
+impl Default for Gui {
+    fn default() -> Self {
+        Self { font: String::new(), font_size: 12, animations: true }
+    }
 }
 
 /// Suggestions written by a language model. They send code to a third party.
@@ -194,6 +212,9 @@ impl Config {
         }
         if !(1..=60).contains(&config.editor.autosave_delay) {
             return Err("editor.autosave_delay doit être entre 1 et 60".into());
+        }
+        if !(8..=32).contains(&config.gui.font_size) {
+            return Err("gui.font_size doit être entre 8 et 32".into());
         }
         if config.ai.delay > 5000 {
             return Err("ai.delay doit être entre 0 et 5000".into());

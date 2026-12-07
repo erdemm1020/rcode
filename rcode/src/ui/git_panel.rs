@@ -18,7 +18,7 @@ const MESSAGE_KEYS: &str = " Entrée faire le commit  Échap annuler";
 const LABEL: &str = " Message › ";
 
 /// What each line of the list shows: a title, or a row of the panel.
-fn lines(panel: &GitPanel) -> Vec<(Option<usize>, String)> {
+pub fn lines(panel: &GitPanel) -> Vec<(Option<usize>, String)> {
     let staged = panel.rows.iter().filter(|r| r.staged).count();
     let mut lines = Vec::new();
     for (index, entry) in panel.rows.iter().enumerate() {

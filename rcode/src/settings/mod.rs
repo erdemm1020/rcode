@@ -275,6 +275,23 @@ pub const SETTINGS: &[Setting] = &[
         icons,
         "Demande une police Nerd Font : rcode --install-font."
     ),
+    number!(
+        "Apparence",
+        "Fenêtre : taille du texte",
+        gui,
+        font_size,
+        u16,
+        8..32,
+        1,
+        "rcode-gui seulement. La police se choisit dans le fichier : [gui] font."
+    ),
+    switch!(
+        "Apparence",
+        "Fenêtre : animations",
+        gui,
+        animations,
+        "rcode-gui seulement : curseur qui glisse et fenêtres en fondu."
+    ),
     switch!(
         "Explorateur",
         "Aperçu temporaire au simple clic",

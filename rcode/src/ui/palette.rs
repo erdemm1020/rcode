@@ -64,6 +64,17 @@ fn replaced(
     spans
 }
 
+/// Shown on the right of the query: what the search is doing, and its options.
+pub fn note(palette: &Palette) -> String {
+    let case = match palette.mode {
+        PaletteMode::Text { case_sensitive: true } => "[Aa] ",
+        PaletteMode::Text { .. } if palette.replace.is_some() => "Ctrl+T casse  ",
+        PaletteMode::Text { .. } => "Ctrl+R remplacer  Ctrl+T casse  ",
+        _ => "",
+    };
+    format!("{case}{} ", palette.note)
+}
+
 /// Returns the position of the text cursor.
 pub fn draw(
     buf: &mut Buffer,
@@ -81,14 +92,7 @@ pub fn draw(
     let query = Rect { x: frame.x + 1, y: frame.y + 1, width: frame.width - 2, height: 1 };
     let text = clean(&palette.query.text);
     row(buf, query, Line::from(format!("{PROMPT}{text}")), theme.popup);
-    // On the right: what the search is doing, and its options.
-    let case = match palette.mode {
-        PaletteMode::Text { case_sensitive: true } => "[Aa] ",
-        PaletteMode::Text { .. } if palette.replace.is_some() => "Ctrl+T casse  ",
-        PaletteMode::Text { .. } => "Ctrl+R remplacer  Ctrl+T casse  ",
-        _ => "",
-    };
-    let note = format!("{case}{} ", palette.note);
+    let note = note(palette);
     let used = (PROMPT.width() + text.width() + 2) as u16;
     let room = query.width.saturating_sub(used).min(note.width() as u16);
     if room > 0 {

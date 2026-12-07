@@ -19,7 +19,7 @@ const SHORT_KEYS: &str = " Entrée utiliser  i installer  u actualiser  q fermer
 const SEARCH_KEYS: &str = " Tapez pour filtrer  ↑↓ choisir  Entrée installer  Échap quitter";
 
 /// `(capture, text)` pieces of the sample; an empty capture is plain text.
-const SAMPLE: &[&[(&str, &str)]] = &[
+pub const SAMPLE: &[&[(&str, &str)]] = &[
     &[("comment", "// Un aperçu du thème")],
     &[("keyword", "use"), ("", " "), ("module", "std"), ("delimiter", "::"), ("type", "fmt;")],
     &[],
@@ -60,7 +60,7 @@ const SAMPLE: &[&[(&str, &str)]] = &[
     &[("punctuation", "}")],
 ];
 /// Line of the sample shown as the one with the cursor.
-const CURRENT: usize = 4;
+pub const CURRENT: usize = 4;
 
 struct Layout {
     areas: MarketAreas,

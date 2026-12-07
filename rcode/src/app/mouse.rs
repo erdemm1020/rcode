@@ -32,8 +32,9 @@ enum Entry {
     Row(usize),
 }
 
-/// `(lines, columns)` of a wheel event.
-fn wheel(event: &MouseEvent) -> Option<(isize, isize)> {
+/// `(lines, columns)` of a wheel event. A window sends one event for each line
+/// the pointer travelled, a terminal one for each notch.
+fn wheel(event: &MouseEvent, window: bool) -> Option<(isize, isize)> {
     use MouseEventKind as K;
     let shift = event.modifiers.contains(KeyModifiers::SHIFT);
     Some(match event.kind {
@@ -44,6 +45,10 @@ fn wheel(event: &MouseEvent) -> Option<(isize, isize)> {
         K::ScrollLeft => (0, -WHEEL_COLS),
         K::ScrollRight => (0, WHEEL_COLS),
         _ => return None,
+    })
+    .map(|(lines, cols)| match window {
+        true => (lines.signum(), cols.signum()),
+        false => (lines, cols),
     })
 }
 
@@ -107,7 +112,7 @@ impl App {
         if let Some(popup) = self.popup.as_ref()
             && list.contains(at)
         {
-            if let Some((lines, _)) = wheel(&event) {
+            if let Some((lines, _)) = wheel(&event, self.view.window) {
                 let motion = if lines < 0 { Motion::Up } else { Motion::Down };
                 return (lines != 0).then_some(Action::Move(motion));
             }
@@ -122,7 +127,7 @@ impl App {
         let on_tree = screen.explorer.contains(at);
         let pane =
             screen.panes.iter().find(|p| p.tabs.contains(at) || p.text.contains(at)).cloned();
-        if let Some((lines, cols)) = wheel(&event) {
+        if let Some((lines, cols)) = wheel(&event, self.view.window) {
             if screen.terminal.contains(at) {
                 return Some(self.in_terminal(event));
             }
@@ -226,7 +231,7 @@ impl App {
 
     fn palette_mouse(&mut self, event: MouseEvent) -> Option<Action> {
         let at = (event.column, event.row).into();
-        if let Some((lines, _)) = wheel(&event) {
+        if let Some((lines, _)) = wheel(&event, self.view.window) {
             let motion = if lines < 0 { Motion::Up } else { Motion::Down };
             return (lines != 0).then_some(Action::Move(motion));
         }

@@ -33,6 +33,16 @@ fn file_name(root: &Path) -> String {
     format!("{name}-{hash:016x}.json")
 }
 
+/// Where the last folder opened is written, next to the sessions.
+const LAST: &str = "sessions/last";
+
+/// The folder opened last, if it is still there. `config` is the configuration
+/// folder. A window started by the system has no folder of its own.
+pub fn last_folder(config: &Path) -> Option<PathBuf> {
+    let text = std::fs::read_to_string(config.join(LAST)).ok()?;
+    Some(PathBuf::from(text)).filter(|folder| folder.is_dir())
+}
+
 fn read(path: &Path) -> Option<Document> {
     if !path.is_file() {
         return None;
@@ -56,6 +66,7 @@ impl App {
         if !self.config.editor.restore_session {
             return;
         }
+        self.remember_folder(&root);
         let Some(text) = self.session_file().and_then(|f| std::fs::read_to_string(f).ok()) else {
             return;
         };
@@ -73,6 +84,16 @@ impl App {
             self.focus = Focus::Editor;
         }
         self.session.saved = text;
+    }
+
+    /// A failure only costs reopening the folder by hand.
+    fn remember_folder(&self, root: &Path) {
+        let Some(file) = self.folder.as_ref().map(|f| f.join(LAST)) else { return };
+        let Some(text) = root.to_str() else { return };
+        let _ = file
+            .parent()
+            .map_or(Ok(()), std::fs::create_dir_all)
+            .and_then(|()| std::fs::write(&file, text));
     }
 
     /// Writes the session if it changed. A failure is not worth interrupting for.

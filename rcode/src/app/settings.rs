@@ -184,7 +184,7 @@ impl App {
         let old = std::mem::replace(&mut self.config, config);
         let new = self.config.clone();
         let (mut keymap, errors) = Keymap::new(&new);
-        keymap.show_command(self.keymap.shows_command());
+        keymap.show_like(&self.keymap);
         self.keymap = keymap;
         errors.iter().for_each(|e| self.notify(e));
         self.set_controls();

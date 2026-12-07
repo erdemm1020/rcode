@@ -9,14 +9,14 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 use unicode_width::UnicodeWidthStr;
 
-pub fn status(frame: &mut Frame, app: &App, area: Rect) {
+/// The two ends of the status bar; `icons` needs a Nerd Font.
+pub fn status_text(app: &App, icons: bool) -> (String, String) {
     let doc = app.doc();
-    let theme = app.theme();
     let id = app.view().doc;
     let problems = app.problems(id);
     let name = tabs::name(doc);
     let mut left = " ".to_string();
-    if app.config().ui.icons {
+    if icons {
         left += icons::entry(&name, false, false, true).0;
         left.push(' ');
     }
@@ -58,7 +58,7 @@ pub fn status(frame: &mut Frame, app: &App, area: Rect) {
     let language =
         app.highlighter().language(id).map_or(String::new(), |l| format!(" {l}{plain} "));
     let branch = app.branch().map_or(String::new(), |b| {
-        let icon = if app.config().ui.icons { "\u{e725}" } else { "⎇" };
+        let icon = if icons { "\u{e725}" } else { "⎇" };
         format!(" {icon} {} ", clean(b))
     });
     let right = format!("{branch} Lg {}, Col {}  {ending}  UTF-8 {language}", line + 1, col + 1);
@@ -73,7 +73,13 @@ pub fn status(frame: &mut Frame, app: &App, area: Rect) {
         }
         false => right,
     };
-    frame.render_widget(Paragraph::new(clean(&left)).style(theme.status), area);
+    (clean(&left), right)
+}
+
+pub fn status(frame: &mut Frame, app: &App, area: Rect) {
+    let (left, right) = status_text(app, app.config().ui.icons);
+    let theme = app.theme();
+    frame.render_widget(Paragraph::new(left).style(theme.status), area);
     let width = (right.width() as u16).min(area.width);
     let corner = Rect { x: area.right() - width, width, ..area };
     frame.render_widget(Paragraph::new(right).style(theme.status), corner);
@@ -109,9 +115,15 @@ fn question(app: &App, pending: &Pending) -> String {
     }
 }
 
-/// Draws the input bar and returns the position of its cursor.
-pub fn prompt(frame: &mut Frame, app: &App, p: &Prompt, area: Rect) -> Option<Position> {
-    let theme = app.theme();
+/// What the input bar says around its fields.
+pub enum PromptText {
+    /// A yes or no question.
+    Question(String),
+    /// One label for each field, and the keys that matter.
+    Fields(Vec<String>, &'static str),
+}
+
+pub fn prompt_text(app: &App, p: &Prompt) -> PromptText {
     const NAME: &str = "Entrée · Échap";
     let folder = |base: &std::path::Path| {
         let shown = app.display_path(base);
@@ -139,9 +151,21 @@ pub fn prompt(frame: &mut Frame, app: &App, p: &Prompt, area: Rect) -> Option<Po
         PromptKind::Confirm(pending) => {
             // The answer keys come first so that a long path cannot hide them.
             let line = format!("(o/n) {}", clean(&question(app, pending)));
+            return PromptText::Question(line);
+        }
+    };
+    PromptText::Fields(labels, hint)
+}
+
+/// Draws the input bar and returns the position of its cursor.
+pub fn prompt(frame: &mut Frame, app: &App, p: &Prompt, area: Rect) -> Option<Position> {
+    let theme = app.theme();
+    let (labels, hint) = match prompt_text(app, p) {
+        PromptText::Question(line) => {
             frame.render_widget(Paragraph::new(line).style(theme.label), area);
             return None;
         }
+        PromptText::Fields(labels, hint) => (labels, hint),
     };
     let mut cursor = None;
     for (i, (field, label)) in p.fields.iter().zip(&labels).enumerate() {

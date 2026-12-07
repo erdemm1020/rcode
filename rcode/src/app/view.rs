@@ -75,6 +75,8 @@ pub(super) struct State {
     pub follow_list: bool,
     /// Long lines are folded to the width of their pane.
     pub wrap: bool,
+    /// A window of our own rather than a terminal.
+    pub window: bool,
 }
 
 /// New first visible index so that `target` is shown in a window of `size`.
@@ -96,7 +98,8 @@ impl App {
         self.view.screen.panes.iter().find(|p| p.pane == pane)
     }
 
-    pub(super) fn screen(&self) -> &Screen {
+    /// Where everything was last drawn.
+    pub fn screen(&self) -> &Screen {
         &self.view.screen
     }
 

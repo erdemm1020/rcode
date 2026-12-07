@@ -50,6 +50,7 @@ pub use menu::{Entry, Menu};
 pub use palette::{Item, Mode as PaletteMode, Palette, Target};
 pub use pictures::Picture;
 pub use prompt::{Field, Pending, Prompt, PromptKind};
+pub use session::last_folder;
 pub use settings_window::{Control, SettingRow, SettingsAreas, SettingsWindow, first_category};
 pub use syntax::Message;
 pub use view::{PaneArea, Screen, TabHit};
@@ -68,7 +69,7 @@ use crate::theme::Theme;
 use crate::vim::Mode;
 use crate::workspace::explorer::Explorer;
 use crate::workspace::{DocId, View, Workspace};
-use ratatui::crossterm::event::{Event, KeyEventKind};
+use ratatui::crossterm::event::{Event, KeyEvent, KeyEventKind};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::mpsc::Sender;
@@ -238,6 +239,18 @@ impl App {
         self.keymap.show_command(on);
     }
 
+    /// The application has a window of its own rather than a terminal: the mouse
+    /// always works, tabs are taller and every shortcut arrives; `command` tells
+    /// whether the keyboard has a Command key.
+    pub fn in_window(&mut self, command: bool) {
+        self.view.window = true;
+        self.keymap.show_in_window(command);
+    }
+
+    pub fn windowed(&self) -> bool {
+        self.view.window
+    }
+
     pub fn workspace(&self) -> &Workspace {
         &self.workspace
     }
@@ -329,6 +342,15 @@ impl App {
         }
     }
 
+    /// Whether a key does more than typing where the focus is: a window uses it
+    /// to tell shortcuts from the characters some keyboards write with Option.
+    pub fn is_shortcut(&self, key: KeyEvent) -> bool {
+        use Action::{InsertChar, TerminalKey, VimKey};
+        let bound = self.keymap.resolve(self.context(), key);
+        self.capturing()
+            || !matches!(bound, None | Some(InsertChar(_) | TerminalKey(_) | VimKey(_)))
+    }
+
     pub fn handle(&mut self, event: Event) {
         let before = (self.view().doc, self.doc().revision());
         let typing = matches!(event, Event::Key(_) | Event::Paste(_));
@@ -355,7 +377,9 @@ impl App {
                 self.status.clear();
                 Some(Action::InsertText(text))
             }
-            Event::Mouse(mouse) if self.config.editor.mouse => self.mouse_action(mouse),
+            Event::Mouse(mouse) if self.config.editor.mouse || self.view.window => {
+                self.mouse_action(mouse)
+            }
             Event::Resize(..) => {
                 self.view.follow = true;
                 None

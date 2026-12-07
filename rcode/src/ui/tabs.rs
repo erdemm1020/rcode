@@ -18,7 +18,8 @@ pub fn name(doc: &Document) -> String {
     clean(&name)
 }
 
-fn title(app: &App, view: &View) -> String {
+/// The name of a tab, cut when too long.
+pub fn title(app: &App, view: &View) -> String {
     let mut title = name(app.workspace().document(view.doc));
     if title.chars().count() > MAX_NAME {
         title = title.chars().take(MAX_NAME - 1).chain(['…']).collect();

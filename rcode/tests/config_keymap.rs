@@ -206,3 +206,13 @@ fn command_is_shown_only_when_it_can_be_pressed() {
     assert_eq!(map.shortcut(&Action::Find).as_deref(), Some("Ctrl+F"));
     assert_eq!(map.shortcut(&Action::Quit).as_deref(), Some("Ctrl+Q"));
 }
+
+#[test]
+fn the_window_has_its_font_and_animations() {
+    let config =
+        Config::parse("[gui]\nfont = \"Menlo\"\nfont_size = 16\nanimations = false").unwrap();
+    assert_eq!((config.gui.font.as_str(), config.gui.font_size), ("Menlo", 16));
+    assert!(!config.gui.animations);
+    assert_eq!(Config::default().gui.font_size, 12);
+    assert!(Config::parse("[gui]\nfont_size = 3").is_err(), "unreadable");
+}

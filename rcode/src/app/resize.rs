@@ -32,6 +32,18 @@ impl App {
         self.explorer_width
     }
 
+    /// Columns of the screen the explorer asks for. A window's cells follow its
+    /// code font, narrower than the names and icons listed: a fifth more.
+    pub fn explorer_columns(&self) -> u16 {
+        let width = self.explorer_width;
+        if self.view.window { width.saturating_add(width / 5) } else { width }
+    }
+
+    /// The width to keep for `columns` of the screen.
+    fn explorer_width_of(&self, columns: u16) -> u16 {
+        if self.view.window { columns - columns / 6 } else { columns }
+    }
+
     pub fn terminal_height(&self) -> u16 {
         self.terminal_height
     }
@@ -57,7 +69,7 @@ impl App {
 
     fn set_explorer_width(&mut self, width: u16) {
         let most = self.screen().body.width.saturating_sub(MIN_EDITORS);
-        self.explorer_width = width.min(most).max(MIN_EXPLORER);
+        self.explorer_width = width.min(self.explorer_width_of(most)).max(MIN_EXPLORER);
         self.view.follow = true;
     }
 
@@ -72,7 +84,8 @@ impl App {
         match handle {
             Handle::Explorer => {
                 let left = self.screen().body.x;
-                self.set_explorer_width(column.saturating_sub(left));
+                let width = self.explorer_width_of(column.saturating_sub(left));
+                self.set_explorer_width(width);
             }
             Handle::Terminal => {
                 let bottom = self.screen().dock.bottom();
@@ -102,7 +115,7 @@ impl App {
         };
         match (self.focus, axis) {
             (Focus::Explorer, Axis::Row) => {
-                let shown = self.screen().explorer.width;
+                let shown = self.explorer_width_of(self.screen().explorer.width);
                 self.set_explorer_width(shown.saturating_add_signed(delta));
             }
             (Focus::Terminal, Axis::Row) if self.terminals.on_side() => {

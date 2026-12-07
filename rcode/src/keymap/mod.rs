@@ -31,6 +31,17 @@ pub enum Context {
 
 type Table = HashMap<Key, Action>;
 
+/// Which shortcuts are written beside the commands.
+#[derive(Clone, Copy, Default, PartialEq)]
+enum Shown {
+    #[default]
+    Control,
+    /// Command, except the keys a terminal keeps for itself.
+    Terminal,
+    /// A window of our own receives every key.
+    Window,
+}
+
 pub struct Keymap {
     editor: Table,
     prompt: Table,
@@ -39,8 +50,7 @@ pub struct Keymap {
     completion: Table,
     terminal: Table,
     vim: Table,
-    /// The terminal can report Command: it is the key to show.
-    command: bool,
+    shown: Shown,
 }
 
 impl Keymap {
@@ -73,8 +83,8 @@ impl Keymap {
         mirror(&mut list, &BTreeMap::new());
         let mut terminal = defaults(TERMINAL);
         overlay(&mut terminal, &config.terminal_keys, &mut errors);
-        let command = false;
-        (Self { editor, prompt, explorer, list, completion, terminal, vim, command }, errors)
+        let shown = Shown::default();
+        (Self { editor, prompt, explorer, list, completion, terminal, vim, shown }, errors)
     }
 
     pub fn resolve(&self, context: Context, event: KeyEvent) -> Option<Action> {
@@ -169,11 +179,17 @@ impl Keymap {
 
     /// Whether the shortcuts shown are the Command ones.
     pub fn show_command(&mut self, on: bool) {
-        self.command = on;
+        self.shown = if on { Shown::Terminal } else { Shown::Control };
     }
 
-    pub fn shows_command(&self) -> bool {
-        self.command
+    /// The same in a window of our own, `command` telling whether there is one.
+    pub fn show_in_window(&mut self, command: bool) {
+        self.shown = if command { Shown::Window } else { Shown::Control };
+    }
+
+    /// Writes shortcuts as `old` did: a new configuration keeps that.
+    pub fn show_like(&mut self, old: &Keymap) {
+        self.shown = old.shown;
     }
 
     /// The key to write: Command when it can be pressed, then the shortest.
@@ -181,7 +197,8 @@ impl Keymap {
         let ranked = keys.map(|key| {
             let rank = match key.1.contains(KeyModifiers::SUPER) {
                 false => 1,
-                true if self.command && !kept_by_terminal(key) => 0,
+                true if self.shown == Shown::Window => 0,
+                true if self.shown == Shown::Terminal && !kept_by_terminal(key) => 0,
                 true => 2,
             };
             (rank, describe(key))
